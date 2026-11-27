@@ -186,7 +186,9 @@ What was tried:
   preparing and followed it until it was ready. The Mac asked its Local Network question when the
   search began, and after the answer the search worked without a restart. The whole wizard was
   completed once on that Mac: sign in, safety backup with a copy in Downloads, the Claude app, the
-  Full helper level (all changes made), automatic backups, Finish.
+  Full helper level (all changes made), automatic backups, Finish. Afterwards the assistant
+  reached Home Assistant in all three ways: the connection, the access key and SSH (the tester's
+  report, not measured).
 - On a Mac again (2026-11-27 and the night after, the final 0.6.2 files): the download for Apple
   chips was fetched, its check sum matched, the seal was valid, macOS showed its "could not
   verify" question and the program opened in its own window. The wizard was then run by a test
@@ -230,8 +232,9 @@ Known faults in 0.6.2:
   "it is not Home Assistant". Wait until Home Assistant is ready and try again.
 - If the folder `ha-config` on the computer holds the copy of another Home Assistant, the wizard
   does not say so, and the rules file in that folder still describes the other one.
-- On a Mac the shortcut `ha_ssh` works in a bash shell only. The Terminal's own shell (zsh) does
-  not know it.
+- On a Mac the shortcut `ha_ssh` is not there in a newly opened Terminal. It is there after
+  `source ~/.profile`, which the house rules tell the assistant to run first. A person never
+  needs it.
 - After "Undo everything" the last page still says "Your assistant keeps its connection".
 
 Not in this version: pushing the Home Assistant configuration to git, signed binaries. The program
