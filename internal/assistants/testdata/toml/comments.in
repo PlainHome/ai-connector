@@ -1,0 +1,5 @@
+# my codex config
+model = "gpt-5"   # keep
+
+[projects."/home/me"]
+trust_level = "trusted"

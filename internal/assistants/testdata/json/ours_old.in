@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "homeassistant": {
+      "type": "http",
+      "url": "http://old.local:8123/api/mcp",
+      "headers": {
+        "Authorization": "Bearer OLD"
+      }
+    },
+    "z": {}
+  },
+  "tail": 1
+}

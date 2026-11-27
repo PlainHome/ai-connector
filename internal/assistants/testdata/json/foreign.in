@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "homeassistant": {
+      "command": "npx"
+    }
+  }
+}

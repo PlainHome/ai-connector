@@ -1,0 +1,1068 @@
+{
+ "destinations": [
+  {
+   "id": "home_assistant",
+   "kind": "person_home_assistant",
+   "steps": [
+    "find",
+    "signin",
+    "check",
+    "backup",
+    "assistants",
+    "connect",
+    "backups",
+    "done"
+   ]
+  },
+  {
+   "id": "home_assistant_ssh",
+   "kind": "person_home_assistant_ssh",
+   "steps": [
+    "connect"
+   ],
+   "level": "full"
+  },
+  {
+   "id": "home_assistant_found",
+   "kind": "private_probe",
+   "ports": [
+    "8123",
+    "80"
+   ],
+   "steps": [
+    "find",
+    "install"
+   ]
+  },
+  {
+   "id": "name_lookup",
+   "kind": "name_lookup",
+   "names": [
+    "homeassistant.local",
+    "homeassistant"
+   ],
+   "steps": [
+    "find"
+   ]
+  },
+  {
+   "id": "home_network_search",
+   "kind": "local_search",
+   "hosts": [
+    "224.0.0.251:5353"
+   ],
+   "steps": [
+    "find",
+    "install"
+   ]
+  },
+  {
+   "id": "ha_image_list",
+   "kind": "fixed",
+   "hosts": [
+    "version.home-assistant.io:443"
+   ],
+   "steps": [
+    "install"
+   ]
+  },
+  {
+   "id": "window_web_view",
+   "kind": "web_view",
+   "steps": [
+    "all"
+   ]
+  },
+  {
+   "id": "this_computer",
+   "kind": "loopback",
+   "hosts": [
+    "127.0.0.1"
+   ],
+   "steps": [
+    "all"
+   ]
+  }
+ ],
+ "links": [
+  {
+   "id": "assistant_makers",
+   "hosts": [
+    "claude.com",
+    "claude.ai",
+    "chatgpt.com",
+    "antigravity.google",
+    "accounts.google.com"
+   ]
+  },
+  {
+   "id": "raspberry_pi",
+   "hosts": [
+    "www.raspberrypi.com",
+    "downloads.raspberrypi.com"
+   ]
+  },
+  {
+   "id": "project_origin",
+   "hosts": [
+    "github.com"
+   ]
+  },
+  {
+   "id": "home_assistant_pages",
+   "hosts": []
+  }
+ ],
+ "handed_over": [
+  {
+   "id": "browser"
+  },
+  {
+   "id": "imager",
+   "hosts": [
+    "github.com"
+   ]
+  },
+  {
+   "id": "assistant_apps"
+  },
+  {
+   "id": "git"
+  },
+  {
+   "id": "system_tools"
+  },
+  {
+   "id": "this_program"
+  },
+  {
+   "id": "web_view_runtime"
+  },
+  {
+   "id": "file_manager"
+  }
+ ],
+ "files": [
+  {
+   "id": "state",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\state.json"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/state.json"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/state.json"
+    ]
+   },
+   "state_name": "state.json",
+   "fields": [
+    "lang",
+    "theme",
+    "base_url",
+    "base_how",
+    "install_id",
+    "user",
+    "current",
+    "steps",
+    "journal"
+   ]
+  },
+  {
+   "id": "journal",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\state.json"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/state.json"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/state.json"
+    ]
+   },
+   "state_name": "state.json"
+  },
+  {
+   "id": "log",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\plainhome-ai-connector.log"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/plainhome-ai-connector.log"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/plainhome-ai-connector.log"
+    ]
+   },
+   "state_name": "plainhome-ai-connector.log"
+  },
+  {
+   "id": "instance",
+   "group": "program",
+   "secret": "run_key",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\instance.json",
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\instance.lock"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/instance.json",
+     "~/Library/Application Support/plainhome-ai-connector/instance.lock"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/instance.json",
+     "~/.config/plainhome-ai-connector/instance.lock"
+    ]
+   },
+   "state_name": "instance.json"
+  },
+  {
+   "id": "window_marker",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\window-attempt"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/window-attempt"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/window-attempt"
+    ]
+   },
+   "state_name": "window-attempt"
+  },
+  {
+   "id": "imager_list",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\haos-imager-list.json"
+    ],
+    "darwin": [
+     "~/Library/Application Support/plainhome-ai-connector/haos-imager-list.json"
+    ],
+    "linux": [
+     "~/.config/plainhome-ai-connector/haos-imager-list.json"
+    ]
+   },
+   "state_name": "haos-imager-list.json"
+  },
+  {
+   "id": "webview_data",
+   "group": "program",
+   "secret": "maybe",
+   "paths": {
+    "windows": [
+     "%LOCALAPPDATA%\\plainhome-ai-connector\\webview\\"
+    ],
+    "darwin": [],
+    "linux": []
+   },
+   "state_name": "webview"
+  },
+  {
+   "id": "assistant_settings",
+   "group": "change",
+   "secret": "ha_access",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.claude.json",
+     "%USERPROFILE%\\.gemini\\config\\mcp_config.json",
+     "%USERPROFILE%\\.codex\\config.toml"
+    ],
+    "darwin": [
+     "~/.claude.json",
+     "~/.gemini/config/mcp_config.json",
+     "~/.codex/config.toml"
+    ],
+    "linux": [
+     "~/.claude.json",
+     "~/.gemini/config/mcp_config.json",
+     "~/.codex/config.toml"
+    ]
+   }
+  },
+  {
+   "id": "assistant_copies",
+   "group": "change",
+   "secret": "ha_access",
+   "paths": {
+    "windows": [
+     "<settings file>.plainhome-ai-connector-<date>-<time>.bak",
+     "<settings file>.plainhome-ai-connector-previous-<date>-<time>.<ext>"
+    ],
+    "darwin": [
+     "<settings file>.plainhome-ai-connector-<date>-<time>.bak",
+     "<settings file>.plainhome-ai-connector-previous-<date>-<time>.<ext>"
+    ],
+    "linux": [
+     "<settings file>.plainhome-ai-connector-<date>-<time>.bak",
+     "<settings file>.plainhome-ai-connector-previous-<date>-<time>.<ext>"
+    ]
+   }
+  },
+  {
+   "id": "ssh_key",
+   "group": "change",
+   "secret": "ssh_key",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.ssh\\ha",
+     "%USERPROFILE%\\.ssh\\ha.pub"
+    ],
+    "darwin": [
+     "~/.ssh/ha",
+     "~/.ssh/ha.pub"
+    ],
+    "linux": [
+     "~/.ssh/ha",
+     "~/.ssh/ha.pub"
+    ]
+   }
+  },
+  {
+   "id": "ssh_known_hosts",
+   "group": "change",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.ssh\\ha_known_hosts"
+    ],
+    "darwin": [
+     "~/.ssh/ha_known_hosts"
+    ],
+    "linux": [
+     "~/.ssh/ha_known_hosts"
+    ]
+   }
+  },
+  {
+   "id": "ssh_helper_config",
+   "group": "change",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.ssh\\ha_ssh_config"
+    ],
+    "darwin": [],
+    "linux": []
+   }
+  },
+  {
+   "id": "profile",
+   "group": "change",
+   "secret": "ha_access",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.profile"
+    ],
+    "darwin": [
+     "~/.profile"
+    ],
+    "linux": [
+     "~/.profile"
+    ]
+   }
+  },
+  {
+   "id": "profile_copies",
+   "group": "change",
+   "secret": "ha_access",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.profile.plainhome-ai-connector-<date>-<time>.bak"
+    ],
+    "darwin": [
+     "~/.profile.plainhome-ai-connector-<date>-<time>.bak"
+    ],
+    "linux": [
+     "~/.profile.plainhome-ai-connector-<date>-<time>.bak"
+    ]
+   }
+  },
+  {
+   "id": "assistant_instructions",
+   "group": "change",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.claude\\CLAUDE.md",
+     "%USERPROFILE%\\.codex\\AGENTS.md",
+     "%USERPROFILE%\\.gemini\\GEMINI.md"
+    ],
+    "darwin": [
+     "~/.claude/CLAUDE.md",
+     "~/.codex/AGENTS.md",
+     "~/.gemini/GEMINI.md"
+    ],
+    "linux": [
+     "~/.claude/CLAUDE.md",
+     "~/.codex/AGENTS.md",
+     "~/.gemini/GEMINI.md"
+    ]
+   }
+  },
+  {
+   "id": "assistant_instruction_copies",
+   "group": "change",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\.claude\\CLAUDE.md.plainhome-ai-connector-<date>-<time>.bak",
+     "%USERPROFILE%\\.codex\\AGENTS.md.plainhome-ai-connector-<date>-<time>.bak",
+     "%USERPROFILE%\\.gemini\\GEMINI.md.plainhome-ai-connector-<date>-<time>.bak"
+    ],
+    "darwin": [
+     "~/.claude/CLAUDE.md.plainhome-ai-connector-<date>-<time>.bak",
+     "~/.codex/AGENTS.md.plainhome-ai-connector-<date>-<time>.bak",
+     "~/.gemini/GEMINI.md.plainhome-ai-connector-<date>-<time>.bak"
+    ],
+    "linux": [
+     "~/.claude/CLAUDE.md.plainhome-ai-connector-<date>-<time>.bak",
+     "~/.codex/AGENTS.md.plainhome-ai-connector-<date>-<time>.bak",
+     "~/.gemini/GEMINI.md.plainhome-ai-connector-<date>-<time>.bak"
+    ]
+   }
+  },
+  {
+   "id": "workdir",
+   "group": "change",
+   "secret": "ha_config",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\ha-config\\"
+    ],
+    "darwin": [
+     "~/ha-config/"
+    ],
+    "linux": [
+     "~/ha-config/"
+    ]
+   }
+  },
+  {
+   "id": "folder_helpers",
+   "group": "change",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\ha-config\\ha_ssh.ps1",
+     "%USERPROFILE%\\ha-config\\ws.py"
+    ],
+    "darwin": [
+     "~/ha-config/ws.py"
+    ],
+    "linux": [
+     "~/ha-config/ws.py"
+    ]
+   }
+  },
+  {
+   "id": "backup_copy",
+   "group": "change",
+   "secret": "ha_backup",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\Downloads\\home-assistant-safety-backup-<date>.tar"
+    ],
+    "darwin": [
+     "~/Downloads/home-assistant-safety-backup-<date>.tar"
+    ],
+    "linux": [
+     "~/Downloads/home-assistant-safety-backup-<date>.tar"
+    ]
+   }
+  },
+  {
+   "id": "report",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%USERPROFILE%\\Downloads\\plainhome-ai-connector-report-<date>-<time>.txt"
+    ],
+    "darwin": [
+     "~/Downloads/plainhome-ai-connector-report-<date>-<time>.txt"
+    ],
+    "linux": [
+     "~/Downloads/plainhome-ai-connector-report-<date>-<time>.txt"
+    ]
+   }
+  },
+  {
+   "id": "git_temp",
+   "group": "program",
+   "secret": "no",
+   "paths": {
+    "windows": [
+     "%TEMP%\\plainhome-ai-connector-nohooks-<number>\\"
+    ],
+    "darwin": [
+     "$TMPDIR/plainhome-ai-connector-nohooks-<number>/"
+    ],
+    "linux": [
+     "/tmp/plainhome-ai-connector-nohooks-<number>/"
+    ]
+   }
+  }
+ ],
+ "change_kinds": {
+  "token": [],
+  "mcp_entry": [],
+  "mcp_scope": [],
+  "expose": [],
+  "ssh_app": [],
+  "safety_backup": [],
+  "kit_proof": [],
+  "backups": [],
+  "config_file": [
+   "assistant_settings",
+   "assistant_copies"
+  ],
+  "ssh_key": [
+   "ssh_key",
+   "ssh_known_hosts",
+   "ssh_helper_config"
+  ],
+  "ssh_login": [
+   "ssh_known_hosts"
+  ],
+  "profile": [
+   "profile",
+   "profile_copies"
+  ],
+  "workdir": [
+   "workdir"
+  ],
+  "backup_copy": [
+   "backup_copy"
+  ],
+  "instructions": [
+   "assistant_instructions",
+   "assistant_instruction_copies"
+  ],
+  "tried": [],
+  "helpers": [
+   "folder_helpers",
+   "ssh_helper_config"
+  ],
+  "workdir_deleted": [
+   "workdir"
+  ]
+ },
+ "outside_control": [
+  "web_view",
+  "system"
+ ],
+ "code": {
+  "connections": [
+   {
+    "go": "cmd/plainhome-ai-connector/instance.go",
+    "destinations": [
+     "this_computer"
+    ]
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/main.go",
+    "destinations": [
+     "this_computer",
+     "name_lookup"
+    ]
+   },
+   {
+    "go": "internal/discover/mdns.go",
+    "destinations": [
+     "home_network_search"
+    ]
+   },
+   {
+    "go": "internal/engine/engine.go",
+    "destinations": [
+     "home_assistant",
+     "home_assistant_found",
+     "ha_image_list"
+    ]
+   },
+   {
+    "go": "internal/engine/full_kit.go",
+    "destinations": [
+     "home_assistant_ssh"
+    ]
+   },
+   {
+    "go": "internal/engine/hass_real.go",
+    "destinations": [
+     "home_assistant"
+    ]
+   },
+   {
+    "go": "internal/ha/auth.go",
+    "destinations": [
+     "home_assistant"
+    ]
+   },
+   {
+    "go": "internal/ha/probe.go",
+    "destinations": [
+     "home_assistant",
+     "home_assistant_found"
+    ]
+   },
+   {
+    "go": "internal/ha/session.go",
+    "destinations": [
+     "home_assistant"
+    ]
+   },
+   {
+    "go": "internal/haws/haws.go",
+    "destinations": [
+     "home_assistant"
+    ]
+   },
+   {
+    "go": "internal/imager/list.go",
+    "destinations": [
+     "ha_image_list"
+    ]
+   },
+   {
+    "go": "internal/server/server.go",
+    "destinations": [
+     "this_computer"
+    ]
+   },
+   {
+    "go": "internal/sshx/client.go",
+    "destinations": [
+     "home_assistant_ssh"
+    ]
+   },
+   {
+    "go": "internal/window/window_darwin.go",
+    "destinations": [
+     "window_web_view"
+    ]
+   },
+   {
+    "go": "internal/window/window_windows.go",
+    "destinations": [
+     "window_web_view"
+    ]
+   }
+  ],
+  "writes": [
+   {
+    "go": "cmd/plainhome-ai-connector/console_windows.go",
+    "files": [],
+    "note": "opens the console output handle (CONOUT$), not a file"
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/instance.go",
+    "files": [
+     "instance"
+    ]
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/log.go",
+    "files": [
+     "log"
+    ]
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/shell.go",
+    "files": [
+     "window_marker"
+    ]
+   },
+   {
+    "go": "internal/assistants/assistants.go",
+    "files": [
+     "assistant_copies"
+    ]
+   },
+   {
+    "go": "internal/assistants/write.go",
+    "files": [
+     "assistant_settings",
+     "assistant_copies"
+    ]
+   },
+   {
+    "go": "internal/engine/backupcopy.go",
+    "files": [
+     "backup_copy"
+    ]
+   },
+   {
+    "go": "internal/engine/full.go",
+    "files": [
+     "workdir"
+    ]
+   },
+   {
+    "go": "internal/engine/full_folder.go",
+    "files": [
+     "folder_helpers",
+     "ssh_helper_config",
+     "workdir"
+    ]
+   },
+   {
+    "go": "internal/engine/install.go",
+    "files": [
+     "imager_list"
+    ]
+   },
+   {
+    "go": "internal/engine/report.go",
+    "files": [
+     "report"
+    ]
+   },
+   {
+    "go": "internal/full/keys.go",
+    "files": [
+     "ssh_key"
+    ]
+   },
+   {
+    "go": "internal/full/knownhosts.go",
+    "files": [
+     "ssh_known_hosts"
+    ]
+   },
+   {
+    "go": "internal/full/sshconfig.go",
+    "files": [
+     "ssh_helper_config"
+    ]
+   },
+   {
+    "go": "internal/full/instructions.go",
+    "files": [
+     "assistant_instructions",
+     "assistant_instruction_copies"
+    ]
+   },
+   {
+    "go": "internal/full/profile.go",
+    "files": [
+     "profile",
+     "profile_copies"
+    ]
+   },
+   {
+    "go": "internal/full/untar.go",
+    "files": [
+     "workdir"
+    ]
+   },
+   {
+    "go": "internal/full/workdir.go",
+    "files": [
+     "workdir",
+     "git_temp"
+    ]
+   },
+   {
+    "go": "internal/state/state.go",
+    "files": [
+     "state",
+     "journal"
+    ]
+   },
+   {
+    "go": "internal/window/window.go",
+    "files": [
+     "webview_data"
+    ]
+   }
+  ],
+  "starts": [
+   {
+    "go": "cmd/plainhome-ai-connector/console_darwin.go",
+    "handed_over": [
+     "system_tools"
+    ]
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/detach_darwin.go",
+    "handed_over": [
+     "this_program"
+    ]
+   },
+   {
+    "go": "cmd/plainhome-ai-connector/main.go",
+    "handed_over": [
+     "browser"
+    ]
+   },
+   {
+    "go": "internal/assistants/openapp_darwin.go",
+    "handed_over": [
+     "assistant_apps",
+     "file_manager"
+    ]
+   },
+   {
+    "go": "internal/assistants/openapp_windows.go",
+    "handed_over": [
+     "assistant_apps",
+     "file_manager"
+    ]
+   },
+   {
+    "go": "internal/engine/full_kit.go",
+    "handed_over": [
+     "system_tools"
+    ]
+   },
+   {
+    "go": "internal/full/workdir.go",
+    "handed_over": [
+     "git"
+    ]
+   },
+   {
+    "go": "internal/imager/find_other.go",
+    "handed_over": [
+     "system_tools"
+    ]
+   },
+   {
+    "go": "internal/imager/start_darwin.go",
+    "handed_over": [
+     "imager"
+    ]
+   },
+   {
+    "go": "internal/imager/start_other.go",
+    "handed_over": [
+     "imager"
+    ]
+   },
+   {
+    "go": "internal/imager/start_windows.go",
+    "handed_over": [
+     "imager"
+    ]
+   },
+   {
+    "go": "internal/window/window_darwin.go",
+    "handed_over": [
+     "browser"
+    ]
+   },
+   {
+    "go": "internal/window/window_windows.go",
+    "handed_over": [
+     "browser",
+     "web_view_runtime"
+    ]
+   }
+  ]
+ },
+ "webview": {
+  "windows": {
+   "backend": "webview2",
+   "maker": "Microsoft",
+   "date": "2026-11-23",
+   "status": "measured",
+   "items": [
+    {
+     "id": "config_service",
+     "host": "config.edge.skype.com"
+    },
+    {
+     "id": "edge_service",
+     "host": "edge.microsoft.com"
+    },
+    {
+     "id": "components",
+     "host": "msedge.b.tlu.dl.delivery.mp.microsoft.com"
+    },
+    {
+     "id": "usage_statistics"
+    },
+    {
+     "id": "page_checks"
+    },
+    {
+     "id": "crash_reports"
+    },
+    {
+     "id": "link_preconnect"
+    }
+   ]
+  },
+  "darwin": {
+   "backend": "webkit",
+   "maker": "Apple",
+   "date": "",
+   "status": "not_measured",
+   "items": []
+  },
+  "linux": {
+   "backend": "none",
+   "maker": "",
+   "date": "",
+   "status": "not_applicable",
+   "items": []
+  }
+ },
+ "asks": [
+  {
+   "id": "read",
+   "level": "control",
+   "calls": [
+    "ws:get_config",
+    "ws:auth/current_user",
+    "ws:system_health/info",
+    "ws:get_states",
+    "ws:config/entity_registry/list",
+    "ws:config/device_registry/list",
+    "ws:config/area_registry/list",
+    "ws:homeassistant/expose_entity/list",
+    "ws:config_entries/get",
+    "ws:backup/info",
+    "ws:backup/details",
+    "ws:backup/agents/info",
+    "ws:backup/config/info",
+    "ws:backup/subscribe_events",
+    "ws:unsubscribe_events",
+    "ws:auth/refresh_tokens",
+    "http:/api/onboarding",
+    "http:/auth/providers",
+    "supervisor:/store get",
+    "supervisor:/addons get",
+    "supervisor:/addons/ get"
+   ]
+  },
+  {
+   "id": "sign_in",
+   "level": "control",
+   "calls": [
+    "http:/auth/authorize?",
+    "http:/auth/callback",
+    "http:/auth/token",
+    "http:/auth/revoke",
+    "http:/api/websocket",
+    "ws:auth"
+   ]
+  },
+  {
+   "id": "safety_backup",
+   "level": "control",
+   "calls": [
+    "ws:backup/generate",
+    "ws:backup/generate_with_automatic_settings",
+    "http:/api/backup/download/"
+   ]
+  },
+  {
+   "id": "access_keys",
+   "level": "control",
+   "calls": [
+    "ws:auth/long_lived_access_token",
+    "ws:auth/delete_refresh_token"
+   ]
+  },
+  {
+   "id": "assistant_connection",
+   "level": "control",
+   "calls": [
+    "http:/api/config/config_entries/flow",
+    "http:/api/config/config_entries/options/flow",
+    "http:/api/config/config_entries/entry/",
+    "http:/api/mcp"
+   ]
+  },
+  {
+   "id": "share_devices",
+   "level": "control",
+   "calls": [
+    "ws:homeassistant/expose_entity"
+   ]
+  },
+  {
+   "id": "auto_backups",
+   "level": "control",
+   "calls": [
+    "ws:backup/config/update"
+   ]
+  },
+  {
+   "id": "ssh_app",
+   "level": "full",
+   "calls": [
+    "ws:supervisor/api",
+    "supervisor:/store/addons/ post",
+    "supervisor:/addons/ post"
+   ]
+  }
+ ],
+ "browser_keeps": [
+  {
+   "id": "session_cookie",
+   "store": "cookie",
+   "names": [
+    "has_session_<port>"
+   ],
+   "go": "internal/server/server.go"
+  },
+  {
+   "id": "language_flag",
+   "store": "local_storage",
+   "names": [
+    "plainhome-ai-connector.lang-chosen"
+   ],
+   "ts": "wizard/src/langpick.ts"
+  },
+  {
+   "id": "install_progress",
+   "store": "session_storage",
+   "names": [
+    "plainhome-ai-connector.install.part",
+    "plainhome-ai-connector.install.elapsed"
+   ],
+   "ts": "wizard/src/steps/Install.tsx"
+  },
+  {
+   "id": "assistants_picked",
+   "store": "session_storage",
+   "names": [
+    "plainhome-ai-connector.assistants.picked"
+   ],
+   "ts": "wizard/src/picks.ts"
+  },
+  {
+   "id": "clipboard",
+   "store": "clipboard",
+   "names": [],
+   "ts": "wizard/src/components/ErrorNotice.tsx",
+   "ts_more": [
+    "wizard/src/components/BackupCopy.tsx",
+    "wizard/src/components/TryCards.tsx",
+    "wizard/src/components/useCopy.ts"
+   ]
+  },
+  {
+   "id": "browser_own",
+   "store": "browser",
+   "names": []
+  }
+ ]
+}

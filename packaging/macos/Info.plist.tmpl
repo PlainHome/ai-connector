@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>PlainHome AI Connector</string>
+	<key>CFBundleDisplayName</key>
+	<string>PlainHome AI Connector</string>
+	<key>CFBundleExecutable</key>
+	<string>{{.Executable | xml}}</string>
+	<key>CFBundleIdentifier</key>
+	<string>fyi.plainhome.ai-connector</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>{{.Short | xml}}</string>
+	<key>CFBundleVersion</key>
+	<string>{{.Short | xml}}</string>
+	<key>PlainHomeBuild</key>
+	<string>{{.Full | xml}}</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.3</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Finds your Home Assistant on your home network and connects to it.</string>
+</dict>
+</plist>

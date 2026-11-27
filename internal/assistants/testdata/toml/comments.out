@@ -1,0 +1,11 @@
+# my codex config
+model = "gpt-5"   # keep
+
+[projects."/home/me"]
+trust_level = "trusted"
+
+# >>> plainhome-ai-connector (managed, remove with the wizard's undo)
+[mcp_servers.homeassistant]
+url = "http://ha.local:8123/api/mcp"
+http_headers = { Authorization = "Bearer abc" }
+# <<< plainhome-ai-connector

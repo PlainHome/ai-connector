@@ -1,0 +1,22 @@
+# build output
+/bin/
+/dist/
+node_modules/
+
+# secrets and local state: never in git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# throwaway Home Assistant test instances
+/.ha-test/
+
+# built wizard (embedded)
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+
+# stray local build of the binary
+/plainhome-ai-connector
+/i18n

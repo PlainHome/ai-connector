@@ -1,0 +1,11 @@
+a = 1
+
+[mcp_servers.homeassistant]
+command = "npx"
+
+[mcp_servers.homeassistant.env]
+K = "v"
+
+# about b
+[b]
+z = 1

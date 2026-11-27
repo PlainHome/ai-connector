@@ -1,0 +1,107 @@
+/* Design tokens: the Harbour palette, light and dark. Blue for action and one
+   amber mark that always means "a change to your system". The theme is
+   chosen by the person (system, light, dark): "system" sets no attribute and
+   follows the computer; "light" and "dark" set data-theme on the root. */
+:root {
+  color-scheme: light dark;
+  --paper: #f3f5f9;
+  --side: #e8ecf3;
+  --surface: #ffffff;
+  --ink: #131a2a;
+  --ink-2: #56617a;
+  --line: #d5dbe6;
+  --line-strong: #78839c;
+  --teal: #2456e6;
+  --teal-hover: #1b45c0;
+  --on-teal: #ffffff;
+  --teal-soft: #e4ebff;
+  --amber: #b86e00;
+  --amber-ink: #8a5200;
+  --amber-soft: #fff3d6;
+  --ok: #18794e;
+  --ok-soft: #dff2e8;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e1;
+  --info-soft: #e1e9f5;
+  --focus: #2456e6;
+
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-head: Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: clamp(1.75rem, 1.25rem + 2vw, 2.5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --measure: 40rem;
+}
+
+/* The dark palette is written twice (system dark, chosen dark): change both; a test compares them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1420;
+    --side: #0b0f18;
+    --surface: #171e2e;
+    --ink: #e9eefb;
+    --ink-2: #93a0bd;
+    --line: #27314a;
+    --line-strong: #5b6a8c;
+    --teal: #7aa2ff;
+    --teal-hover: #9bb8ff;
+    --on-teal: #081226;
+    --teal-soft: #1b2744;
+    --amber: #ffc15e;
+    --amber-ink: #ffc15e;
+    --amber-soft: #2c2410;
+    --ok: #58d6a0;
+    --ok-soft: #12301f;
+    --bad: #ff8f86;
+    --bad-soft: #3a1d1d;
+    --info-soft: #18263c;
+    --focus: #9bb8ff;
+  }
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1420;
+  --side: #0b0f18;
+  --surface: #171e2e;
+  --ink: #e9eefb;
+  --ink-2: #93a0bd;
+  --line: #27314a;
+  --line-strong: #5b6a8c;
+  --teal: #7aa2ff;
+  --teal-hover: #9bb8ff;
+  --on-teal: #081226;
+  --teal-soft: #1b2744;
+  --amber: #ffc15e;
+  --amber-ink: #ffc15e;
+  --amber-soft: #2c2410;
+  --ok: #58d6a0;
+  --ok-soft: #12301f;
+  --bad: #ff8f86;
+  --bad-soft: #3a1d1d;
+  --info-soft: #18263c;
+  --focus: #9bb8ff;
+}
+
+/* Chinese: name the system's Chinese fonts, so the page never depends on a font being downloaded
+   (none is) or on the browser's guess. Greek and Cyrillic are covered by the system fonts above. */
+:lang(zh-Hans) {
+  --font-body: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif;
+  --font-head: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif;
+}

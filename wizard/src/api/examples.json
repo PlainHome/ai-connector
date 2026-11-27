@@ -1,0 +1,1115 @@
+{
+  "Catalog": {
+    "lang": "en",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English",
+        "reviewed": true
+      },
+      {
+        "code": "da",
+        "name": "Dansk",
+        "reviewed": false
+      }
+    ],
+    "steps": [
+      {
+        "id": "welcome",
+        "title": "step.welcome.title"
+      }
+    ],
+    "texts": {
+      "step.welcome.title": "Welcome"
+    },
+    "version": "0.3.0-dev+4e72ad5",
+    "origin": "https://example.test/project",
+    "shell": "window",
+    "log_file": "/home/anne/.config/plainhome-ai-connector/plainhome-ai-connector.log",
+    "ideas": [
+      {
+        "id": "know_1",
+        "group": "know",
+        "text": "ui.guide.idea.know_1",
+        "needs": "ui.guide.need.know_1",
+        "needs_full": true
+      }
+    ]
+  },
+  "Catalog_min": {
+    "lang": "en",
+    "languages": [],
+    "steps": [],
+    "texts": {},
+    "version": "",
+    "origin": "",
+    "shell": "browser",
+    "ideas": []
+  },
+  "Idea": {
+    "id": "know_1",
+    "group": "know",
+    "text": "ui.guide.idea.know_1",
+    "needs": "ui.guide.need.know_1",
+    "needs_full": true
+  },
+  "ReportResult": {
+    "path": "/home/anne/Downloads/plainhome-ai-connector-report-2026-11-23-2200.txt",
+    "folder": "/home/anne/Downloads"
+  },
+  "TrailRequest": {
+    "page": "guide"
+  },
+  "State": {
+    "lang": "en",
+    "theme": "dark",
+    "current": "find",
+    "steps": {
+      "access": "todo",
+      "assistants": "todo",
+      "backup": "skipped",
+      "backups": "todo",
+      "check": "blocked",
+      "connect": "todo",
+      "done": "todo",
+      "find": "active",
+      "install": "skipped",
+      "signin": "todo",
+      "welcome": "done"
+    },
+    "base_url": "http://homeassistant.local:8123",
+    "signed_in": true,
+    "facts": {
+      "version": "2026.2.1",
+      "installation_type": "Home Assistant OS",
+      "is_admin": true,
+      "user_name": "Sam",
+      "location_name": "Home",
+      "has_supervisor": true
+    },
+    "links": {
+      "settings": "http://homeassistant.local:8123/config"
+    },
+    "discovery_enabled": true,
+    "can_visit": [
+      "welcome",
+      "install",
+      "signin"
+    ]
+  },
+  "State_min": {
+    "lang": "en",
+    "theme": "system",
+    "current": "welcome",
+    "steps": {
+      "access": "todo",
+      "assistants": "todo",
+      "backup": "todo",
+      "backups": "todo",
+      "check": "todo",
+      "connect": "todo",
+      "done": "todo",
+      "find": "todo",
+      "install": "todo",
+      "signin": "todo",
+      "welcome": "todo"
+    },
+    "signed_in": false,
+    "links": {},
+    "discovery_enabled": false,
+    "can_visit": []
+  },
+  "Instance": {
+    "name": "Home",
+    "base_url": "http://homeassistant.local:8123",
+    "version": "2026.2.1"
+  },
+  "Instance_min": {
+    "name": "Home",
+    "base_url": "http://homeassistant.local:8123"
+  },
+  "Facts": {
+    "version": "2026.2.1",
+    "installation_type": "Home Assistant OS",
+    "is_admin": true,
+    "user_name": "Sam",
+    "location_name": "Home",
+    "has_supervisor": true
+  },
+  "ImagerInfo": {
+    "installed": true,
+    "running": false,
+    "download_url": "https://downloads.raspberrypi.com/imager/imager_latest.exe",
+    "page_url": "https://www.raspberrypi.com/software/"
+  },
+  "ImagerInfo_min": {
+    "installed": false,
+    "running": false,
+    "download_url": "",
+    "page_url": "https://www.raspberrypi.com/software/"
+  },
+  "InstallInstance": {
+    "name": "homeassistant",
+    "url": "http://192.168.1.50",
+    "version": "2026.11.2",
+    "state": "onboarding"
+  },
+  "InstallView": {
+    "imager": {
+      "installed": true,
+      "running": true,
+      "download_url": "https://downloads.raspberrypi.com/imager/imager_latest.exe",
+      "page_url": "https://www.raspberrypi.com/software/"
+    },
+    "found": [
+      {
+        "name": "homeassistant",
+        "url": "http://192.168.1.50",
+        "version": "2026.11.2",
+        "state": "ready"
+      }
+    ]
+  },
+  "InstallView_min": {
+    "imager": {
+      "installed": false,
+      "running": false,
+      "download_url": "",
+      "page_url": "https://www.raspberrypi.com/software/"
+    },
+    "found": []
+  },
+  "Problem": {
+    "code": "not_admin",
+    "severity": "block",
+    "text": "problem.not_admin",
+    "link": "http://homeassistant.local:8123/profile"
+  },
+  "Problem_min": {
+    "code": "old",
+    "severity": "info",
+    "text": "problem.old"
+  },
+  "CheckResult": {
+    "facts": {
+      "version": "2026.2.1",
+      "installation_type": "Home Assistant OS",
+      "is_admin": true,
+      "user_name": "Sam",
+      "location_name": "Home",
+      "has_supervisor": true
+    },
+    "ok": false,
+    "problems": [
+      {
+        "code": "not_admin",
+        "severity": "block",
+        "text": "problem.not_admin",
+        "link": "http://homeassistant.local:8123/profile"
+      }
+    ]
+  },
+  "CheckResult_min": {
+    "facts": {
+      "version": "2026.2.1",
+      "installation_type": "Home Assistant OS",
+      "is_admin": true,
+      "user_name": "Sam",
+      "location_name": "Home",
+      "has_supervisor": true
+    },
+    "ok": true,
+    "problems": []
+  },
+  "BackupStatus": {
+    "state": "failed",
+    "stage": "creating",
+    "backup_id": "abc123",
+    "name": "plainhome-ai-connector",
+    "error": "error.backup",
+    "size": 104857600,
+    "encrypted": true,
+    "kit_proven": true,
+    "copy": {
+      "state": "failed",
+      "folder": "/home/u/Downloads",
+      "done": 1024,
+      "total": 2048,
+      "path": "/home/u/Downloads/copy.tar",
+      "error": "error.copy",
+      "params": {
+        "need": "2 GB"
+      }
+    }
+  },
+  "BackupStatus_min": {
+    "state": "idle"
+  },
+  "AssistantOpenRequest": {
+    "id": "codex"
+  },
+  "AssistantTriedRequest": {
+    "id": "claude_code"
+  },
+  "OKResponse": {
+    "ok": true
+  },
+  "AssistantPlan": {
+    "need": "paid",
+    "smallest_plan": "Pro",
+    "checked": "2026-11-23",
+    "note_key": "ui.assistant.claude_code.plan_note"
+  },
+  "AssistantPlan_min": {
+    "need": "unknown",
+    "checked": "2026-11-23",
+    "note_key": "ui.assistant.codex.plan_note"
+  },
+  "Assistant": {
+    "id": "claude_code",
+    "installed": true,
+    "found": "app",
+    "supported": true,
+    "config_path": "/home/u/.claude.json",
+    "entry": "foreign",
+    "download_url": "https://claude.com/download",
+    "app_name": "Claude",
+    "maker": "Anthropic",
+    "description_key": "ui.assistant.claude_code.desc",
+    "sign_up_url": "https://claude.ai/login",
+    "price_url": "https://claude.com/pricing",
+    "plan": {
+      "need": "paid",
+      "smallest_plan": "Pro",
+      "checked": "2026-11-23",
+      "note_key": "ui.assistant.claude_code.plan_note"
+    }
+  },
+  "Assistant_min": {
+    "id": "codex",
+    "installed": false,
+    "supported": false,
+    "entry": "absent",
+    "download_url": "https://chatgpt.com/download",
+    "app_name": "ChatGPT",
+    "maker": "OpenAI",
+    "description_key": "ui.assistant.codex.desc",
+    "sign_up_url": "https://chatgpt.com/",
+    "price_url": "https://chatgpt.com/pricing",
+    "plan": {
+      "need": "free",
+      "checked": "2026-11-23",
+      "note_key": "ui.assistant.codex.plan_note"
+    }
+  },
+  "ExposeView": {
+    "shared": [
+      {
+        "entity_id": "sensor.fridge_temp",
+        "name": "Fridge temperature",
+        "domain": "sensor",
+        "kind": "read",
+        "device": "Fridge",
+        "exposed": true,
+        "preselected": true,
+        "diagnostic": true,
+        "risky": true
+      }
+    ],
+    "rooms": [
+      {
+        "id": "kitchen",
+        "name": "Kitchen",
+        "devices": [
+          {
+            "id": "d1",
+            "name": "Fridge",
+            "entities": [
+              {
+                "entity_id": "sensor.fridge_temp",
+                "name": "Fridge temperature",
+                "domain": "sensor",
+                "kind": "read",
+                "device": "Fridge",
+                "exposed": true,
+                "preselected": true,
+                "diagnostic": true,
+                "risky": true
+              }
+            ],
+            "more": [
+              {
+                "entity_id": "sensor.fridge_signal",
+                "name": "Fridge signal",
+                "domain": "sensor",
+                "kind": "read",
+                "device": "Fridge",
+                "exposed": true,
+                "preselected": true,
+                "diagnostic": true,
+                "risky": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "other": [
+      {
+        "domain": "scene",
+        "risky": true,
+        "entities": [
+          {
+            "entity_id": "sensor.fridge_temp",
+            "name": "Fridge temperature",
+            "domain": "sensor",
+            "kind": "read",
+            "device": "Fridge",
+            "exposed": true,
+            "preselected": true,
+            "diagnostic": true,
+            "risky": true
+          }
+        ]
+      }
+    ],
+    "locks": {
+      "devices": [
+        {
+          "id": "d2",
+          "name": "Front door",
+          "entities": [
+            {
+              "entity_id": "sensor.fridge_temp",
+              "name": "Fridge temperature",
+              "domain": "sensor",
+              "kind": "read",
+              "device": "Fridge",
+              "exposed": true,
+              "preselected": true,
+              "diagnostic": true,
+              "risky": true
+            }
+          ],
+          "more": [
+            {
+              "entity_id": "sensor.fridge_signal",
+              "name": "Fridge signal",
+              "domain": "sensor",
+              "kind": "read",
+              "device": "Fridge",
+              "exposed": true,
+              "preselected": true,
+              "diagnostic": true,
+              "risky": true
+            }
+          ]
+        }
+      ],
+      "loose": [
+        {
+          "entity_id": "sensor.fridge_temp",
+          "name": "Fridge temperature",
+          "domain": "sensor",
+          "kind": "read",
+          "device": "Fridge",
+          "exposed": true,
+          "preselected": true,
+          "diagnostic": true,
+          "risky": true
+        }
+      ]
+    },
+    "ungrouped": true
+  },
+  "ExposeView_min": {
+    "shared": [],
+    "rooms": [],
+    "other": [],
+    "locks": {
+      "devices": [],
+      "loose": []
+    }
+  },
+  "McpView": {
+    "entry": "present",
+    "scope": "broad"
+  },
+  "McpView_min": {
+    "entry": "absent",
+    "scope": "unknown"
+  },
+  "ConnectRequest": {
+    "assistants": [
+      "claude_code",
+      "antigravity"
+    ],
+    "expose": [
+      "light.kitchen"
+    ],
+    "confirm_risky": [
+      "lock.front"
+    ],
+    "replace_foreign": [
+      "codex"
+    ],
+    "level": "full",
+    "confirm_full": true,
+    "skip_notes": [
+      "antigravity"
+    ],
+    "plan_id": "3f2a9c41d07b5e68a1c4f092"
+  },
+  "ConnectRequest_min": {
+    "assistants": [],
+    "expose": [],
+    "confirm_risky": [],
+    "replace_foreign": [],
+    "level": "control",
+    "confirm_full": false
+  },
+  "Change": {
+    "kind": "expose",
+    "target": "light.kitchen",
+    "text": "change.expose",
+    "params": {
+      "entity": "light.kitchen"
+    }
+  },
+  "Change_min": {
+    "kind": "token",
+    "target": "ha",
+    "text": "change.token",
+    "params": {}
+  },
+  "AppliedChange": {
+    "kind": "expose",
+    "target": "light.kitchen",
+    "text": "change.expose",
+    "params": {
+      "entity": "light.kitchen"
+    },
+    "ok": false,
+    "error": "error.apply",
+    "journal_id": "j-1"
+  },
+  "AppliedChange_min": {
+    "kind": "token",
+    "target": "ha",
+    "text": "change.token",
+    "params": {},
+    "ok": true
+  },
+  "ConnectResult": {
+    "changes": [
+      {
+        "kind": "expose",
+        "target": "light.kitchen",
+        "text": "change.expose",
+        "params": {
+          "entity": "light.kitchen"
+        },
+        "ok": false,
+        "error": "error.apply",
+        "journal_id": "j-1"
+      }
+    ],
+    "verify": {
+      "claude_code": {
+        "ok": false,
+        "tools": 0,
+        "error": "error.verify"
+      }
+    }
+  },
+  "ConnectResult_min": {
+    "changes": [],
+    "verify": {
+      "codex": {
+        "ok": true,
+        "tools": 12
+      }
+    }
+  },
+  "VerifyResult": {
+    "ok": false,
+    "tools": 0,
+    "error": "error.verify"
+  },
+  "VerifyResult_min": {
+    "ok": true,
+    "tools": 12
+  },
+  "BackupsView": {
+    "automatic": true,
+    "existing": true,
+    "schedule": "daily",
+    "agents": [
+      {
+        "id": "backup.local",
+        "name": "This system",
+        "selected": true
+      }
+    ],
+    "emergency_kit_needed": true,
+    "encrypted": true,
+    "kit_proven": true,
+    "kit_proven_at": "2026-11-23T10:00:00Z",
+    "kit_waived": true,
+    "locations": [
+      {
+        "id": "backup.local",
+        "name": "This system",
+        "kind": "local",
+        "available": true
+      }
+    ],
+    "where": "local_only"
+  },
+  "BackupsView_min": {
+    "automatic": false,
+    "existing": false,
+    "agents": [],
+    "emergency_kit_needed": false,
+    "locations": []
+  },
+  "JournalEntry": {
+    "id": "j-1",
+    "time": "2026-11-21T10:00:00Z",
+    "kind": "expose",
+    "target": "light.kitchen",
+    "text": "change.expose",
+    "params": {
+      "entity": "light.kitchen"
+    },
+    "undone": true
+  },
+  "JournalEntry_min": {
+    "id": "j-2",
+    "time": "2026-11-21T10:00:00Z",
+    "kind": "token",
+    "target": "ha",
+    "text": "change.token",
+    "params": {},
+    "undone": false
+  },
+  "LangRequest": {
+    "lang": "da"
+  },
+  "ThemeRequest": {
+    "theme": "dark"
+  },
+  "GotoRequest": {
+    "step": "assistants"
+  },
+  "ConnectURLRequest": {
+    "url": "http://homeassistant.local:8123",
+    "found": true
+  },
+  "ConnectURLRequest_min": {
+    "url": "http://homeassistant.local:8123"
+  },
+  "BackupsApplyRequest": {
+    "automatic": true,
+    "agents": [
+      "backup.local"
+    ]
+  },
+  "KitVerifyRequest": {
+    "file": "kit text",
+    "last4": "2345"
+  },
+  "KitVerifyRequest_min": {},
+  "KitVerifyResult": {
+    "ok": true
+  },
+  "KitWaiveRequest": {
+    "understood": true
+  },
+  "BackupCopy": {
+    "state": "done",
+    "folder": "/home/u/Downloads",
+    "done": 2048,
+    "total": 2048,
+    "path": "/home/u/Downloads/copy.tar",
+    "error": "error.copy",
+    "params": {
+      "need": "2 GB"
+    }
+  },
+  "BackupCopy_min": {
+    "state": "idle",
+    "folder": "/home/u/Downloads"
+  },
+  "BackupsApplyRequest_min": {
+    "automatic": false,
+    "agents": []
+  },
+  "UndoRequest": {
+    "ids": [
+      "j-1"
+    ]
+  },
+  "UndoRequest_min": {
+    "ids": []
+  },
+  "DiscoverResponse": {
+    "instances": [
+      {
+        "name": "Home",
+        "base_url": "http://homeassistant.local:8123",
+        "version": "2026.2.1"
+      }
+    ]
+  },
+  "DiscoverResponse_min": {
+    "instances": []
+  },
+  "FindConnectResponse": {
+    "base_url": "http://homeassistant.local:8123",
+    "onboarded": true
+  },
+  "SignInBeginResponse": {
+    "authorize_url": "http://homeassistant.local:8123/auth/authorize?client_id=x"
+  },
+  "AssistantsResponse": {
+    "assistants": [
+      {
+        "id": "antigravity",
+        "installed": true,
+        "found": "cli",
+        "supported": true,
+        "config_path": "/home/u/mcp.json",
+        "entry": "ours",
+        "download_url": "https://example.invalid/download",
+        "app_name": "Antigravity",
+        "maker": "Google",
+        "description_key": "ui.assistant.antigravity.desc",
+        "sign_up_url": "https://example.invalid/signup",
+        "price_url": "https://example.invalid/price",
+        "plan": {
+          "need": "paid",
+          "smallest_plan": "Pro",
+          "checked": "2026-11-23",
+          "note_key": "ui.assistant.antigravity.plan_note"
+        }
+      }
+    ]
+  },
+  "AssistantsResponse_min": {
+    "assistants": []
+  },
+  "PlanResponse": {
+    "plan_id": "3f2a9c41d07b5e68a1c4f092",
+    "changes": [
+      {
+        "kind": "expose",
+        "target": "light.kitchen",
+        "text": "change.expose",
+        "params": {
+          "entity": "light.kitchen"
+        }
+      }
+    ]
+  },
+  "PlanResponse_min": {
+    "plan_id": "",
+    "changes": []
+  },
+  "JournalResponse": {
+    "entries": [
+      {
+        "id": "j-1",
+        "time": "2026-11-21T10:00:00Z",
+        "kind": "expose",
+        "target": "light.kitchen",
+        "text": "change.expose",
+        "params": {},
+        "undone": false
+      }
+    ]
+  },
+  "JournalResponse_min": {
+    "entries": []
+  },
+  "UndoResult": {
+    "id": "j-1",
+    "ok": false,
+    "error": "error.undo"
+  },
+  "UndoResult_min": {
+    "id": "j-1",
+    "ok": true
+  },
+  "UndoResponse": {
+    "results": [
+      {
+        "id": "j-1",
+        "ok": false,
+        "error": "error.undo"
+      }
+    ]
+  },
+  "UndoResponse_min": {
+    "results": []
+  },
+  "ErrorResponse": {
+    "error": "engine.step_not_reachable.step",
+    "detail": "GET /api/state: 500",
+    "params": {
+      "step": "backup"
+    }
+  },
+  "ErrorResponse_min": {
+    "error": "error.unknown"
+  },
+  "ConnectEvent": {
+    "index": 2,
+    "change": {
+      "kind": "expose",
+      "target": "light.kitchen",
+      "text": "change.expose",
+      "params": {
+        "entity": "light.kitchen"
+      },
+      "ok": false,
+      "error": "error.apply",
+      "journal_id": "j-1"
+    }
+  },
+  "Language": {
+    "code": "da",
+    "name": "Dansk",
+    "reviewed": false
+  },
+  "CatalogStep": {
+    "id": "done",
+    "title": "step.done.title"
+  },
+  "ExposeEntity": {
+    "entity_id": "light.kitchen",
+    "name": "Kitchen",
+    "domain": "light",
+    "kind": "onoff",
+    "device": "Kitchen lamp",
+    "exposed": true,
+    "preselected": true,
+    "diagnostic": true,
+    "risky": true
+  },
+  "ExposeEntity_min": {
+    "entity_id": "light.kitchen",
+    "name": "Kitchen",
+    "domain": "light",
+    "kind": "onoff",
+    "exposed": false,
+    "preselected": false
+  },
+  "ExposeDevice": {
+    "id": "d1",
+    "name": "Fridge",
+    "entities": [
+      {
+        "entity_id": "sensor.fridge_temp",
+        "name": "Fridge temperature",
+        "domain": "sensor",
+        "kind": "read",
+        "device": "Fridge",
+        "exposed": true,
+        "preselected": true,
+        "diagnostic": true,
+        "risky": true
+      }
+    ],
+    "more": [
+      {
+        "entity_id": "sensor.fridge_signal",
+        "name": "Fridge signal",
+        "domain": "sensor",
+        "kind": "read",
+        "device": "Fridge",
+        "exposed": true,
+        "preselected": true,
+        "diagnostic": true,
+        "risky": true
+      }
+    ]
+  },
+  "ExposeRoom": {
+    "id": "kitchen",
+    "name": "Kitchen",
+    "devices": []
+  },
+  "ExposeLocks": {
+    "devices": [],
+    "loose": []
+  },
+  "BackupLocation": {
+    "id": "onedrive.abc",
+    "name": "OneDrive",
+    "kind": "onedrive",
+    "available": true
+  },
+  "ExposeGroup": {
+    "domain": "light",
+    "risky": false,
+    "entities": [
+      {
+        "entity_id": "sensor.fridge_temp",
+        "name": "Fridge temperature",
+        "domain": "sensor",
+        "kind": "read",
+        "device": "Fridge",
+        "exposed": true,
+        "preselected": true,
+        "diagnostic": true,
+        "risky": true
+      }
+    ]
+  },
+  "ExposeGroup_min": {
+    "domain": "light",
+    "risky": false,
+    "entities": []
+  },
+  "BackupAgent": {
+    "id": "backup.local",
+    "name": "This system",
+    "selected": true
+  },
+  "PromiseView": {
+    "system": "windows",
+    "destinations": [
+      {
+        "id": "home_assistant",
+        "hosts": []
+      },
+      {
+        "id": "ha_image_list",
+        "hosts": [
+          "version.home-assistant.io:443"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "id": "raspberry_pi",
+        "hosts": [
+          "www.raspberrypi.com"
+        ]
+      }
+    ],
+    "handed_over": [
+      {
+        "id": "browser",
+        "hosts": []
+      }
+    ],
+    "files": [
+      {
+        "id": "state",
+        "group": "program",
+        "secret": "no",
+        "paths": [
+          "C:\\Users\\anne\\AppData\\Local\\plainhome-ai-connector\\state.json"
+        ]
+      }
+    ],
+    "asks": [
+      {
+        "id": "safety_backup",
+        "level": "control"
+      },
+      {
+        "id": "ssh_app",
+        "level": "full"
+      }
+    ],
+    "kept": [
+      {
+        "id": "language_flag",
+        "store": "local_storage",
+        "names": [
+          "plainhome-ai-connector.lang-chosen"
+        ]
+      }
+    ],
+    "outside": [
+      "web_view",
+      "system"
+    ],
+    "window": {
+      "backend": "webview2",
+      "maker": "Microsoft",
+      "date": "2026-11-23",
+      "status": "measured",
+      "items": [
+        {
+          "id": "config_service",
+          "host": "config.edge.skype.com",
+          "what": "One request at start.",
+          "result": "Seen once."
+        }
+      ]
+    },
+    "log_file": "C:\\Users\\anne\\AppData\\Local\\plainhome-ai-connector\\plainhome-ai-connector.log"
+  },
+  "PromiseView_min": {
+    "system": "linux",
+    "destinations": [],
+    "links": [],
+    "handed_over": [],
+    "files": [],
+    "asks": [],
+    "kept": [],
+    "outside": [],
+    "window": {
+      "backend": "none",
+      "maker": "",
+      "date": "",
+      "status": "not_applicable",
+      "items": []
+    }
+  },
+  "PromiseAsk": {
+    "id": "ssh_app",
+    "level": "full"
+  },
+  "PromiseKept": {
+    "id": "session_cookie",
+    "store": "cookie",
+    "names": [
+      "has_session_<port>"
+    ]
+  },
+  "PromiseKept_min": {
+    "id": "clipboard",
+    "store": "clipboard",
+    "names": []
+  },
+  "PromiseItem": {
+    "id": "ha_image_list",
+    "hosts": [
+      "version.home-assistant.io:443"
+    ]
+  },
+  "PromiseItem_min": {
+    "id": "home_assistant",
+    "hosts": []
+  },
+  "PromiseFile": {
+    "id": "workdir",
+    "group": "change",
+    "secret": "ha_config",
+    "paths": [
+      "/home/anne/ha-config/"
+    ]
+  },
+  "PromiseFile_min": {
+    "id": "webview_data",
+    "group": "program",
+    "secret": "maybe",
+    "paths": []
+  },
+  "PromiseWindow": {
+    "backend": "webkit",
+    "maker": "Apple",
+    "date": "",
+    "status": "not_measured",
+    "items": []
+  },
+  "PromiseWindowItem": {
+    "id": "components",
+    "host": "msedge.b.tlu.dl.delivery.mp.microsoft.com",
+    "what": "A download of about 22 MB.",
+    "result": "Seen on the first start."
+  },
+  "PromiseWindowItem_min": {
+    "id": "usage_statistics",
+    "what": "Usage statistics.",
+    "result": "None seen."
+  },
+  "_enums": {
+    "AccessLevel": [
+      "control",
+      "full"
+    ],
+    "AssistantFound": [
+      "app",
+      "cli",
+      "settings"
+    ],
+    "AssistantID": [
+      "claude_code",
+      "antigravity",
+      "codex"
+    ],
+    "BackupState": [
+      "idle",
+      "running",
+      "done",
+      "failed"
+    ],
+    "ChangeKind": [
+      "token",
+      "mcp_entry",
+      "mcp_scope",
+      "expose",
+      "config_file",
+      "ssh_key",
+      "ssh_app",
+      "ssh_login",
+      "profile",
+      "workdir",
+      "instructions"
+    ],
+    "EntryState": [
+      "absent",
+      "ours",
+      "foreign"
+    ],
+    "InstallState": [
+      "preparing",
+      "onboarding",
+      "ready"
+    ],
+    "McpEntry": [
+      "absent",
+      "present"
+    ],
+    "McpScope": [
+      "assist",
+      "broad",
+      "unknown"
+    ],
+    "PlanNeed": [
+      "free",
+      "paid",
+      "unknown"
+    ],
+    "Severity": [
+      "block",
+      "info"
+    ],
+    "StepID": [
+      "welcome",
+      "install",
+      "find",
+      "signin",
+      "check",
+      "backup",
+      "assistants",
+      "access",
+      "connect",
+      "backups",
+      "done"
+    ],
+    "StepStatus": [
+      "todo",
+      "active",
+      "done",
+      "skipped",
+      "blocked"
+    ]
+  }
+}

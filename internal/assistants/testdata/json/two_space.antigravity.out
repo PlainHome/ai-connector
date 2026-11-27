@@ -1,0 +1,14 @@
+{
+  "theme": "dark",
+  "mcpServers": {
+    "other": {
+      "command": "x"
+    },
+    "homeassistant": {
+      "serverUrl": "http://ha.local:8123/api/mcp",
+      "headers": {
+        "Authorization": "Bearer abc"
+      }
+    }
+  }
+}

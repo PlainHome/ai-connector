@@ -1,0 +1,46 @@
+[
+  {
+    "id": "welcome",
+    "title": "step.welcome.title"
+  },
+  {
+    "id": "install",
+    "title": "step.install.title"
+  },
+  {
+    "id": "find",
+    "title": "step.find.title"
+  },
+  {
+    "id": "signin",
+    "title": "step.signin.title"
+  },
+  {
+    "id": "check",
+    "title": "step.check.title"
+  },
+  {
+    "id": "backup",
+    "title": "step.backup.title"
+  },
+  {
+    "id": "assistants",
+    "title": "step.assistants.title"
+  },
+  {
+    "id": "access",
+    "title": "step.access.title"
+  },
+  {
+    "id": "connect",
+    "title": "step.connect.title"
+  },
+  {
+    "id": "backups",
+    "title": "step.backups.title"
+  },
+  {
+    "id": "done",
+    "title": "step.done.title"
+  }
+]

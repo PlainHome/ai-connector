@@ -1,0 +1,53 @@
+[
+  {
+    "id": "claude_code",
+    "app_name": "Claude",
+    "maker": "Anthropic",
+    "description_key": "ui.assistant.claude_code.desc",
+    "download": {
+      "default": "https://claude.com/download"
+    },
+    "sign_up_url": "https://claude.ai/login",
+    "price_url": "https://claude.com/pricing",
+    "plan": {
+      "needs_paid": true,
+      "smallest_plan": "Pro",
+      "checked": "2026-11-23",
+      "note_key": "ui.assistant.claude_code.plan_note"
+    }
+  },
+  {
+    "id": "codex",
+    "app_name": "ChatGPT",
+    "maker": "OpenAI",
+    "description_key": "ui.assistant.codex.desc",
+    "download": {
+      "default": "https://chatgpt.com/download"
+    },
+    "sign_up_url": "https://chatgpt.com/",
+    "price_url": "https://chatgpt.com/pricing",
+    "plan": {
+      "needs_paid": false,
+      "smallest_plan": "",
+      "checked": "2026-11-23",
+      "note_key": "ui.assistant.codex.plan_note"
+    }
+  },
+  {
+    "id": "antigravity",
+    "app_name": "Antigravity",
+    "maker": "Google",
+    "description_key": "ui.assistant.antigravity.desc",
+    "download": {
+      "default": "https://antigravity.google/download"
+    },
+    "sign_up_url": "https://accounts.google.com/signup",
+    "price_url": "https://antigravity.google/pricing",
+    "plan": {
+      "needs_paid": false,
+      "smallest_plan": "",
+      "checked": "2026-11-23",
+      "note_key": "ui.assistant.antigravity.plan_note"
+    }
+  }
+]

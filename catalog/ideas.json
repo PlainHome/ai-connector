@@ -1,0 +1,137 @@
+[
+ {
+  "id": "know_overview",
+  "group": "know",
+  "text_key": "ui.guide.idea.know_overview",
+  "needs_key": "ui.guide.need.know_overview",
+  "needs_full": false
+ },
+ {
+  "id": "know_automations",
+  "group": "know",
+  "text_key": "ui.guide.idea.know_automations",
+  "needs_key": "ui.guide.need.know_automations",
+  "needs_full": true
+ },
+ {
+  "id": "know_deep_dive",
+  "group": "know",
+  "text_key": "ui.guide.idea.know_deep_dive",
+  "needs_key": "ui.guide.need.know_deep_dive",
+  "needs_full": true
+ },
+ {
+  "id": "dash_family",
+  "group": "dashboard",
+  "text_key": "ui.guide.idea.dash_family",
+  "needs_key": "ui.guide.need.dash_family",
+  "needs_full": true
+ },
+ {
+  "id": "dash_morning",
+  "group": "dashboard",
+  "text_key": "ui.guide.idea.dash_morning",
+  "needs_key": "ui.guide.need.dash_morning",
+  "needs_full": true
+ },
+ {
+  "id": "dash_tidy",
+  "group": "dashboard",
+  "text_key": "ui.guide.idea.dash_tidy",
+  "needs_key": "ui.guide.need.dash_tidy",
+  "needs_full": true
+ },
+ {
+  "id": "auto_night",
+  "group": "automations",
+  "text_key": "ui.guide.idea.auto_night",
+  "needs_key": "ui.guide.need.auto_night",
+  "needs_full": false
+ },
+ {
+  "id": "auto_washer",
+  "group": "automations",
+  "text_key": "ui.guide.idea.auto_washer",
+  "needs_key": "ui.guide.need.auto_washer",
+  "needs_full": true
+ },
+ {
+  "id": "auto_door",
+  "group": "automations",
+  "text_key": "ui.guide.idea.auto_door",
+  "needs_key": "ui.guide.need.auto_door",
+  "needs_full": true
+ },
+ {
+  "id": "auto_heating",
+  "group": "automations",
+  "text_key": "ui.guide.idea.auto_heating",
+  "needs_key": "ui.guide.need.auto_heating",
+  "needs_full": true
+ },
+ {
+  "id": "car_cheap",
+  "group": "car",
+  "text_key": "ui.guide.idea.car_cheap",
+  "needs_key": "ui.guide.need.car_cheap",
+  "needs_full": true
+ },
+ {
+  "id": "car_preheat",
+  "group": "car",
+  "text_key": "ui.guide.idea.car_preheat",
+  "needs_key": "ui.guide.need.car_preheat",
+  "needs_full": true
+ },
+ {
+  "id": "local_da_aula",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_da_aula",
+  "needs_key": "ui.guide.need.local_da_aula",
+  "needs_full": true,
+  "langs": [
+   "da"
+  ]
+ },
+ {
+  "id": "local_da_garbage",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_da_garbage",
+  "needs_key": "ui.guide.need.local_da_garbage",
+  "needs_full": true,
+  "langs": [
+   "da"
+  ]
+ },
+ {
+  "id": "local_da_bus",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_da_bus",
+  "needs_key": "ui.guide.need.local_da_bus",
+  "needs_full": true,
+  "langs": [
+   "da"
+  ]
+ },
+ {
+  "id": "local_garbage",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_garbage",
+  "needs_key": "ui.guide.need.local_garbage",
+  "needs_full": true
+ },
+ {
+  "id": "local_transport",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_transport",
+  "needs_key": "ui.guide.need.local_transport",
+  "needs_full": true
+ },
+ {
+  "id": "local_calendar",
+  "group": "local",
+  "text_key": "ui.guide.idea.local_calendar",
+  "needs_key": "ui.guide.need.local_calendar",
+  "needs_full": true
+ }
+]
