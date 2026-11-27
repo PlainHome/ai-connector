@@ -187,8 +187,8 @@ What was tried:
   search began, and after the answer the search worked without a restart. The whole wizard was
   completed once on that Mac: sign in, safety backup with a copy in Downloads, the Claude app, the
   Full helper level (all changes made), automatic backups, Finish. Afterwards the assistant
-  reached Home Assistant in all three ways: the connection, the access key and SSH (the tester's
-  report, not measured).
+  reached Home Assistant in all three ways: the connection, the access key and SSH (seen by the
+  person who ran the test).
 - On a Mac again (2026-11-27 and the night after, the final 0.6.2 files): the download for Apple
   chips was fetched, its check sum matched, the seal was valid, macOS showed its "could not
   verify" question and the program opened in its own window. The wizard was then run by a test
