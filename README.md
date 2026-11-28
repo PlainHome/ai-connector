@@ -33,6 +33,10 @@ Anyway**. Step by step under "More" below.
 Nothing changes until you click. One button undoes what it set up; a few things stay, such as
 the safety backup.
 
+**No Home Assistant yet?** With a Raspberry Pi and a microSD card, an optional first step helps
+you install it from scratch: it opens Raspberry Pi Imager with Home Assistant ready to pick,
+waits while the Pi starts, and carries on from there. It takes about an hour.
+
 <details>
 <summary>Every step in detail</summary>
 
