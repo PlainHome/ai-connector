@@ -1,13 +1,103 @@
 # PlainHome AI Connector
 
-PlainHome AI Connector for Home Assistant is a free, open-source setup wizard that connects an AI assistant app on your computer (Claude,
-ChatGPT, Google Antigravity) to your Home Assistant and turns on backups. One program, no
-installer, no account with this program, no usage statistics. The section below
-lists every place it connects to and every file it saves.
+**Connect an AI assistant on your computer to your Home Assistant. Free, open source, no usage
+statistics.**
 
-The program's project page is meant to be https://github.com/PlainHome/ai-connector; while the program is being tested it may not be open yet. Opening that page is up to you; the program itself never contacts it.
+A set-up wizard for Windows and Mac. It works with the Claude, ChatGPT and Google Antigravity
+apps, makes a backup first and asks before each change. No terminal needed.
 
-## No telemetry. Here is everything it sends and stores.
+![The first page of the wizard](https://raw.githubusercontent.com/PlainHome/ai-connector/main/screenshots/welcome.png)
+
+## Get it
+
+**Test version 0.6.2.** Pick your computer:
+
+- [Download for Windows](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-windows-amd64.exe)
+- [Download for Mac (Apple chip, M1 or newer)](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-macos-arm64.zip)
+- [Download for Mac (Intel chip)](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-macos-amd64.zip)
+
+The program is not signed yet, so your computer warns the first time. On Windows: **More info**,
+then **Run anyway**. On a Mac: **Done**, then System Settings, Privacy & Security, **Open
+Anyway**. Step by step under "More" below.
+
+[All files and check sums](https://github.com/PlainHome/ai-connector/releases/latest) · [Questions and problems](https://github.com/PlainHome/ai-connector/issues) · [plainhome.fyi](https://plainhome.fyi/ai-connector/)
+
+## What it does
+
+1. Finds your Home Assistant.
+2. You sign in on Home Assistant's own page. The program never sees your password.
+3. Makes a safety backup first.
+4. Connects Claude, ChatGPT or Antigravity. You choose which, and how much they may do.
+5. Turns on automatic backups.
+
+Nothing changes until you click. One button undoes what it set up; a few things stay, such as
+the safety backup.
+
+<details>
+<summary>Every step in detail</summary>
+
+0. Only if you have no Home Assistant yet and want to install it on a Raspberry Pi: opens
+   Raspberry Pi Imager so that it offers Home Assistant OS, waits while you write the card and
+   start the Pi, and sends you to Home Assistant's own page to create your account. The program
+   never writes a card itself. Open Imager with the button in the wizard, not on its own: on its
+   own it shows its standard list and writes the wrong system.
+1. Finds your Home Assistant on the network, or takes the address you type.
+2. Signs you in through Home Assistant's own login page. The program never sees your password.
+3. Checks the version and that you are an administrator.
+4. Makes a safety backup before it changes anything.
+5. Shows the assistant apps (Claude, ChatGPT, Antigravity): what each is, whether
+   the free plan is enough or which paid plan is the smallest that works (from the maker's own
+   pages, with the day they were read, and "not confirmed" where they do not say), whether the
+   app is on your computer, a link to the maker's download page (the page looks again by itself
+   once you have installed it), and how to create an account. You pick which ones to connect.
+   In Claude, use the Code tab; in ChatGPT, Codex is its part that works with files and tools.
+6. Lets you pick the devices the assistant may use. Locks, alarms, covers and similar need an
+   extra confirmation.
+7. Shows the full list of changes. Nothing changes until you click.
+8. Makes the changes: switches on Home Assistant's MCP server and limits it to device control,
+   shares the devices, makes one access token per assistant, and adds one entry to each
+   assistant's settings file, after saving a dated copy of the file. Everything else in those
+   files stays byte for byte.
+9. Turns on daily automatic backups (keeping the three newest) if you have none. It creates the
+   encryption key, hands it to Home Assistant and does not keep it; you download it from Home
+   Assistant as the emergency kit.
+10. Lists what it changed, with one button that undoes what it can. The last page also offers
+    buttons to change the backups, the access level or the assistants, and the two idea pages. Undoing the changes inside
+    Home Assistant needs Home Assistant to be reachable and you to be signed in. Undo leaves
+    some things on purpose: in Home Assistant the safety backup and the encryption key for
+    backups; on your computer the saved copy of the safety backup, the folder with the copy of your
+    configuration, dated copies of some files it changed, and the program's log.
+
+With the **Full helper** level (Home Assistant OS only, and only after one explicit tick), step
+8 also makes a login key on your computer, installs Home Assistant's "Advanced SSH & Web
+Terminal" app (or adds the key to the one you have), tests the login, writes one more token and
+a shortcut called `ha_ssh` into a marked block in `~/.profile`, and copies your configuration
+into `~/ha-config` (the whole configuration folder, `secrets.yaml` with Home Assistant's own
+passwords included) with house rules for the assistant, two small helper scripts (`ws.py`, and on
+Windows `ha_ssh.ps1`, which needs no Git for Windows) and, for each assistant you connected, four lines
+about that folder at the end of the assistant's own instructions file. That gives the assistant the same power
+as an administrator at Home Assistant's keyboard. Undo removes the login key, the tokens, the
+lines in `~/.profile`, the four lines in the assistants' own instruction files and the connection
+entries; it leaves the folder `~/ha-config` and the
+dated copy of `~/.profile` in place.
+
+Worth knowing: the access token belongs to your administrator account. The MCP server only offers
+the devices you shared, but the token itself can do more if someone takes it from your computer.
+The wizard says this where it matters.
+
+</details>
+
+## Private by design
+
+- No usage statistics.
+- No account with this program.
+- No server of the author's.
+- The program connects only to the places in the list below.
+
+Worth knowing: the access key it makes works like your administrator account. Keep it private.
+
+<details>
+<summary>Everything it sends and stores</summary>
 
 This is the promise, and the lists that make it checkable. The wizard shows the same lists in
 a page you can open from any step ("What this program sends and stores"), with the exact places
@@ -159,7 +249,15 @@ The program can also show these pages in your own browser instead of its own win
 
 <!-- promise:end -->
 
+</details>
+
 ## Status
+
+A test build. The whole wizard has been run on Windows 11 and on one Mac at the Full helper
+level, with "Undo everything" afterwards. The program files are not signed yet.
+
+<details>
+<summary>What was tried, what was not, and known faults</summary>
 
 **Version 0.6.2, a test build.** The wizard has
 fourteen languages (English, Danish, German, Dutch, French, Spanish, Italian, Portuguese, Polish,
@@ -240,78 +338,12 @@ Known faults in 0.6.2:
 Not in this version: pushing the Home Assistant configuration to git, signed binaries. The program
 never installs an assistant itself: it links to each maker's download page.
 
-## What it does
+</details>
 
-0. Only if you have no Home Assistant yet and want to install it on a Raspberry Pi: opens
-   Raspberry Pi Imager so that it offers Home Assistant OS, waits while you write the card and
-   start the Pi, and sends you to Home Assistant's own page to create your account. The program
-   never writes a card itself. Open Imager with the button in the wizard, not on its own: on its
-   own it shows its standard list and writes the wrong system.
-1. Finds your Home Assistant on the network, or takes the address you type.
-2. Signs you in through Home Assistant's own login page. The program never sees your password.
-3. Checks the version and that you are an administrator.
-4. Makes a safety backup before it changes anything.
-5. Shows the assistant apps (Claude, ChatGPT, Antigravity): what each is, whether
-   the free plan is enough or which paid plan is the smallest that works (from the maker's own
-   pages, with the day they were read, and "not confirmed" where they do not say), whether the
-   app is on your computer, a link to the maker's download page (the page looks again by itself
-   once you have installed it), and how to create an account. You pick which ones to connect.
-   In Claude, use the Code tab; in ChatGPT, Codex is its part that works with files and tools.
-6. Lets you pick the devices the assistant may use. Locks, alarms, covers and similar need an
-   extra confirmation.
-7. Shows the full list of changes. Nothing changes until you click.
-8. Makes the changes: switches on Home Assistant's MCP server and limits it to device control,
-   shares the devices, makes one access token per assistant, and adds one entry to each
-   assistant's settings file, after saving a dated copy of the file. Everything else in those
-   files stays byte for byte.
-9. Turns on daily automatic backups (keeping the three newest) if you have none. It creates the
-   encryption key, hands it to Home Assistant and does not keep it; you download it from Home
-   Assistant as the emergency kit.
-10. Lists what it changed, with one button that undoes what it can. The last page also offers
-    buttons to change the backups, the access level or the assistants, and the two idea pages. Undoing the changes inside
-    Home Assistant needs Home Assistant to be reachable and you to be signed in. Undo leaves
-    some things on purpose: in Home Assistant the safety backup and the encryption key for
-    backups; on your computer the saved copy of the safety backup, the folder with the copy of your
-    configuration, dated copies of some files it changed, and the program's log.
+## More
 
-With the **Full helper** level (Home Assistant OS only, and only after one explicit tick), step
-8 also makes a login key on your computer, installs Home Assistant's "Advanced SSH & Web
-Terminal" app (or adds the key to the one you have), tests the login, writes one more token and
-a shortcut called `ha_ssh` into a marked block in `~/.profile`, and copies your configuration
-into `~/ha-config` (the whole configuration folder, `secrets.yaml` with Home Assistant's own
-passwords included) with house rules for the assistant, two small helper scripts (`ws.py`, and on
-Windows `ha_ssh.ps1`, which needs no Git for Windows) and, for each assistant you connected, four lines
-about that folder at the end of the assistant's own instructions file. That gives the assistant the same power
-as an administrator at Home Assistant's keyboard. Undo removes the login key, the tokens, the
-lines in `~/.profile`, the four lines in the assistants' own instruction files and the connection
-entries; it leaves the folder `~/ha-config` and the
-dated copy of `~/.profile` in place.
-
-Worth knowing: the access token belongs to your administrator account. The MCP server only offers
-the devices you shared, but the token itself can do more if someone takes it from your computer.
-The wizard says this where it matters.
-
-## Get it
-
-Get the program from the page or the person that sent you here. The Windows download, `plainhome-ai-connector.zip`, also holds the complete
-source code. The Mac downloads do not.
-
-### What the zip holds
-
-The program (`plainhome-ai-connector.exe`), this README, and a folder `source/` with the complete source
-code: the Go program, the wizard, the unit tests beside the code (they are what checks the
-promise above), the tools to build the Mac app, the zips and the language check, `LICENSE`,
-`SECURITY.md` and the translators' guide (`catalog/locales/TRANSLATING.md`). The test rigs that
-need a throwaway Home Assistant (end-to-end, harness, spike programs) and the project's working
-papers are not in it. The screenshots are in a separate zip,
-`plainhome-ai-connector-screenshots.zip`, and are not needed to build or test. That zip holds only the newest
-set, taken by the automated end-to-end run for this version, one folder per language. Older sets
-are not published.
-
-To build and test from the zip, unpack it, open the `source` folder and follow "Build and test"
-under "For testers" below.
-
-## Start it
+<details>
+<summary>Start it on Windows, and where the log is</summary>
 
 Windows: double-click the downloaded program. The first time, Windows shows "Windows protected
 your PC": click **More info**, then **Run anyway**. The wizard opens in a window of its own. If
@@ -323,7 +355,10 @@ Enter. On a Mac, open Finder, choose the Go menu, then Go to Folder, and paste
 `~/Library/Application Support/plainhome-ai-connector`. The log is meant to hold no key and no sign-in code; the
 table above says what it does hold.
 
-### On a Mac
+</details>
+
+<details>
+<summary>Start it on a Mac</summary>
 
 Download the zip that fits your Mac. To see which one: Apple menu, then About This Mac. If it
 says "Apple M1" (or M2, M3, M4), take `plainhome-ai-connector-macos-arm64.zip`. If it says "Intel", take
@@ -354,7 +389,30 @@ This version is sealed but not signed with an Apple developer identity and not c
 mini with an Apple chip (M4 Pro) on macOS 26, with the Apple-chip download. The Intel download has
 never been run, and macOS 13, 14 and 15 have not been tried.
 
-## For testers
+</details>
+
+<details>
+<summary>What the zip with the source holds</summary>
+
+The Windows download `plainhome-ai-connector.zip` also holds the complete source code. The Mac downloads do not.
+
+The program (`plainhome-ai-connector.exe`), this README, and a folder `source/` with the complete source
+code: the Go program, the wizard, the unit tests beside the code (they are what checks the
+promise above), the tools to build the Mac app, the zips and the language check, `LICENSE`,
+`SECURITY.md` and the translators' guide (`catalog/locales/TRANSLATING.md`). The test rigs that
+need a throwaway Home Assistant (end-to-end, harness, spike programs) and the project's working
+papers are not in it. The screenshots are in a separate zip,
+`plainhome-ai-connector-screenshots.zip`, and are not needed to build or test. That zip holds only the newest
+set, taken by the automated end-to-end run for this version, one folder per language. Older sets
+are not published.
+
+To build and test from the zip, unpack it, open the `source` folder and follow "Build and test"
+under "For testers" below.
+
+</details>
+
+<details>
+<summary>For testers: flags, build and test</summary>
 
 Starting from a terminal, and the flags:
 
@@ -380,7 +438,7 @@ connection of the Full helper level to that address instead of Home Assistant's.
 `PLAINHOME_AI_CONNECTOR_TEST_WEBVIEW_ARGS` replaces the settings the window's web view is started with.
 Both act only when they are set in the environment before the program starts.
 
-### Build and test
+**Build and test**
 
 Needs Go 1.27 and Node 22.
 
@@ -397,6 +455,8 @@ zip from the checked-in files; it does not work from the zip.
 
 The tests in the zip never contact a Home Assistant. The project's own end-to-end run, which
 starts a throwaway Home Assistant in Docker, is not part of the zip.
+
+</details>
 
 ## Licence
 
