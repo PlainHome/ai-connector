@@ -329,6 +329,10 @@ What was not tested:
 
 Known faults in 0.6.2:
 
+- It needs Home Assistant 2026.10 or newer, but 0.6.2 lets an older one through its check and
+  then fails on the Connect page with "cannot reach Home Assistant yet". What it had started is
+  removed again; the safety backup stays. Update Home Assistant first (Settings, System, Updates), then run the program again.
+  Seen by a tester on 2026.4.4; after the update it worked.
 - On Windows the right mouse button shows no menu in the window. Paste with Ctrl+V.
 - A typed address of a Home Assistant that is still preparing its first start gets the message
   "it is not Home Assistant". Wait until Home Assistant is ready and try again.
