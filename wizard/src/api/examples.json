@@ -34,6 +34,29 @@
         "needs": "ui.guide.need.know_1",
         "needs_full": true
       }
+    ],
+    "install_ways": [
+      {
+        "id": "minipc",
+        "advanced": true,
+        "systems": [
+          "windows"
+        ],
+        "pages": [
+          {
+            "id": "admin",
+            "shot": "hai_admin",
+            "link": "installer_download",
+            "systems": [
+              "windows",
+              "darwin"
+            ],
+            "untried": [
+              "darwin"
+            ]
+          }
+        ]
+      }
     ]
   },
   "Catalog_min": {
@@ -44,7 +67,48 @@
     "version": "",
     "origin": "",
     "shell": "browser",
-    "ideas": []
+    "ideas": [],
+    "install_ways": []
+  },
+  "InstallWay": {
+    "id": "minipc",
+    "advanced": true,
+    "systems": [
+      "windows"
+    ],
+    "pages": [
+      {
+        "id": "admin",
+        "shot": "hai_admin",
+        "link": "installer_download",
+        "systems": [
+          "windows",
+          "darwin"
+        ],
+        "untried": [
+          "darwin"
+        ]
+      }
+    ]
+  },
+  "InstallWay_min": {
+    "id": "pi",
+    "pages": []
+  },
+  "InstallPage": {
+    "id": "admin",
+    "shot": "hai_admin",
+    "link": "installer_download",
+    "systems": [
+      "windows",
+      "darwin"
+    ],
+    "untried": [
+      "darwin"
+    ]
+  },
+  "InstallPage_min": {
+    "id": "need"
   },
   "Idea": {
     "id": "know_1",
@@ -168,7 +232,16 @@
         "version": "2026.11.2",
         "state": "ready"
       }
-    ]
+    ],
+    "way": "minipc",
+    "page": 3,
+    "links": {
+      "installer_download": "https://example.org/download",
+      "installer_releases": "https://example.org/releases",
+      "secure_boot_guide": "https://example.org/guide",
+      "ha_install_guide": "https://example.org/install"
+    },
+    "system": "darwin"
   },
   "InstallView_min": {
     "imager": {
@@ -177,7 +250,16 @@
       "download_url": "",
       "page_url": "https://www.raspberrypi.com/software/"
     },
-    "found": []
+    "found": [],
+    "way": "",
+    "page": 0,
+    "links": {
+      "installer_download": "",
+      "installer_releases": "",
+      "secure_boot_guide": "",
+      "ha_install_guide": ""
+    },
+    "system": ""
   },
   "Problem": {
     "code": "not_admin",
@@ -247,6 +329,16 @@
   },
   "AssistantOpenRequest": {
     "id": "codex"
+  },
+  "InstallPlaceRequest": {
+    "way": "vm",
+    "page": 1
+  },
+  "InstallLinksView": {
+    "installer_download": "https://example.org/download",
+    "installer_releases": "https://example.org/releases",
+    "secure_boot_guide": "https://example.org/guide",
+    "ha_install_guide": "https://example.org/install"
   },
   "AssistantTriedRequest": {
     "id": "claude_code"

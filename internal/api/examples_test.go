@@ -31,6 +31,11 @@ var (
 	exampleDiag   = ExposeEntity{EntityID: "sensor.fridge_signal", Name: "Fridge signal", Domain: "sensor", Kind: "read", Device: "Fridge", Exposed: true, Preselected: true, Diagnostic: true, Risky: true}
 )
 
+var (
+	examplePage = InstallPage{ID: "admin", Shot: "hai_admin", Link: "installer_download", Systems: []string{"windows", "darwin"}, Untried: []string{"darwin"}}
+	exampleWay  = InstallWay{ID: "minipc", Advanced: true, Systems: []string{"windows"}, Pages: []InstallPage{examplePage}}
+)
+
 var facts = Facts{
 	Version: "2026.2.1", InstallationType: "Home Assistant OS", IsAdmin: true,
 	UserName: "Sam", LocationName: "Home", HasSupervisor: true,
@@ -63,9 +68,14 @@ func examples() []example {
 			Steps:     []CatalogStep{{ID: StepWelcome, Title: "step.welcome.title"}},
 			Texts:     map[string]string{"step.welcome.title": "Welcome"},
 			Version:   "0.3.0-dev+4e72ad5", Origin: "https://example.test/project", Shell: "window", LogFile: "/home/anne/.config/plainhome-ai-connector/plainhome-ai-connector.log",
-			Ideas: []Idea{{ID: "know_1", Group: "know", Text: "ui.guide.idea.know_1", Needs: "ui.guide.need.know_1", NeedsFull: true}},
+			Ideas:       []Idea{{ID: "know_1", Group: "know", Text: "ui.guide.idea.know_1", Needs: "ui.guide.need.know_1", NeedsFull: true}},
+			InstallWays: []InstallWay{exampleWay},
 		}},
-		{"Catalog_min", Catalog{Lang: "en", Languages: []Language{}, Steps: []CatalogStep{}, Texts: map[string]string{}, Shell: "browser", Ideas: []Idea{}}},
+		{"Catalog_min", Catalog{Lang: "en", Languages: []Language{}, Steps: []CatalogStep{}, Texts: map[string]string{}, Shell: "browser", Ideas: []Idea{}, InstallWays: []InstallWay{}}},
+		{"InstallWay", exampleWay},
+		{"InstallWay_min", InstallWay{ID: "pi", Pages: []InstallPage{}}},
+		{"InstallPage", examplePage},
+		{"InstallPage_min", InstallPage{ID: "need"}},
 		{"Idea", Idea{ID: "know_1", Group: "know", Text: "ui.guide.idea.know_1", Needs: "ui.guide.need.know_1", NeedsFull: true}},
 		{"ReportResult", ReportResult{Path: "/home/anne/Downloads/plainhome-ai-connector-report-2026-11-23-2200.txt", Folder: "/home/anne/Downloads"}},
 		{"TrailRequest", TrailRequest{Page: "guide"}},
@@ -90,6 +100,8 @@ func examples() []example {
 		{"InstallView", InstallView{
 			Imager: ImagerInfo{Installed: true, Running: true, DownloadURL: "https://downloads.raspberrypi.com/imager/imager_latest.exe", PageURL: "https://www.raspberrypi.com/software/"},
 			Found:  []InstallInstance{{Name: "homeassistant", URL: "http://192.168.1.50", Version: "2026.11.2", State: InstallReady}},
+			Way:    "minipc", Page: 3, System: "darwin",
+			Links: InstallLinksView{InstallerDownload: "https://example.org/download", InstallerReleases: "https://example.org/releases", SecureBootGuide: "https://example.org/guide", HAInstallGuide: "https://example.org/install"},
 		}},
 		{"InstallView_min", InstallView{Imager: ImagerInfo{PageURL: "https://www.raspberrypi.com/software/"}, Found: []InstallInstance{}}},
 		{"Problem", Problem{Code: "not_admin", Severity: SeverityBlock, Text: "problem.not_admin", Link: "http://homeassistant.local:8123/profile"}},
@@ -100,6 +112,8 @@ func examples() []example {
 			Size: 104857600, Encrypted: true, KitProven: true, Copy: &BackupCopy{State: BackupFailed, Folder: "/home/u/Downloads", Done: 1024, Total: 2048, Path: "/home/u/Downloads/copy.tar", Error: "error.copy", Params: map[string]string{"need": "2 GB"}}}},
 		{"BackupStatus_min", BackupStatus{State: BackupIdle}},
 		{"AssistantOpenRequest", AssistantOpenRequest{ID: AssistantCodex}},
+		{"InstallPlaceRequest", InstallPlaceRequest{Way: "vm", Page: 1}},
+		{"InstallLinksView", InstallLinksView{InstallerDownload: "https://example.org/download", InstallerReleases: "https://example.org/releases", SecureBootGuide: "https://example.org/guide", HAInstallGuide: "https://example.org/install"}},
 		{"AssistantTriedRequest", AssistantTriedRequest{ID: AssistantClaudeCode}},
 		{"OKResponse", OKResponse{OK: true}},
 		{"AssistantPlan", AssistantPlan{Need: PlanPaid, SmallestPlan: "Pro", Checked: "2026-11-23", NoteKey: "ui.assistant.claude_code.plan_note"}},

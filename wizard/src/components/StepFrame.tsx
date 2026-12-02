@@ -28,10 +28,14 @@ interface Props {
   /** When this becomes truthy (or changes) a result has just appeared: Continue takes the focus as soon as it can be used,
    *  unless the person is typing in a field. */
   revealKey?: unknown
+  /** Put in place of the Back button (a page with its own way back). */
+  navStart?: ReactNode
+  /** Put in place of the Next button (a page with its own primary button). */
+  navEnd?: ReactNode
 }
 
 export default function StepFrame(props: Props) {
-  const { lead, children, nextKey = 'ui.common.next', hintKey, beforeNext, hideNext, hideBack, titleKey, engineGate = true } = props
+  const { lead, children, nextKey = 'ui.common.next', hintKey, beforeNext, hideNext, hideBack, titleKey, engineGate = true, navStart, navEnd } = props
   const { t } = useI18n()
   const { state, catalog, go } = useWizard()
   const nav = useCall()
@@ -78,7 +82,9 @@ export default function StepFrame(props: Props) {
       <div className="step-body">{children}</div>
       <ErrorNotice error={nav.error} />
       <nav className="step-nav" aria-label={t('ui.common.nav_label')}>
-        {prev && !hideBack ? (
+        {navStart ? (
+          <div className="nav-start">{navStart}</div>
+        ) : prev && !hideBack ? (
           <button type="button" className="btn ghost" onClick={onBack} disabled={nav.busy}>
             <Back />
             {t('ui.common.back')}
@@ -86,7 +92,8 @@ export default function StepFrame(props: Props) {
         ) : (
           <span />
         )}
-        {next && !hideNext && (
+        {navEnd && <div className="nav-end">{navEnd}</div>}
+        {!navEnd && next && !hideNext && (
           <div className="nav-end">
             {!canNext && hintKey && (
               <p className="nav-hint" id="next-hint">

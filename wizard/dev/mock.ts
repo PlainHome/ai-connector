@@ -168,8 +168,17 @@ export function mockApi(): Plugin {
   }
   // The install page walks through the states: Imager missing, then installed (on the second read),
   // opened, then a few polls of preparing, onboarding and ready.
-  const inst = { reads: 0, opened: false, polls: 0 }
+  const inst = { reads: 0, opened: false, polls: 0, way: '', page: 0 }
+  const waysData = () => JSON.parse(readFileSync(join(catalogDir, 'installways.json'), 'utf8')) as { ways: unknown[]; links: { installer_download: Record<string, string>; installer_releases: string; secure_boot_guide: Record<string, string>; ha_install_guide: string } }
   const installView = () => ({
+    way: inst.way,
+    page: inst.page,
+    system: process.env.MOCK_SYSTEM === 'darwin' || process.env.MOCK_SYSTEM === 'linux' ? process.env.MOCK_SYSTEM : 'windows',
+    links: (() => {
+      const l = waysData().links
+      const sys = process.env.MOCK_SYSTEM === 'darwin' ? 'darwin' : process.env.MOCK_SYSTEM === 'linux' ? 'other' : 'windows'
+      return { installer_download: l.installer_download[sys], installer_releases: l.installer_releases, secure_boot_guide: l.secure_boot_guide.en, ha_install_guide: l.ha_install_guide }
+    })(),
     imager: { installed: inst.reads >= 2, running: false, download_url: 'https://downloads.raspberrypi.com/imager/imager_latest.exe', page_url: 'https://www.raspberrypi.com/software/' },
     found:
       inst.polls === 0
@@ -183,7 +192,7 @@ export function mockApi(): Plugin {
     'GET /api/catalog': (_b, url) => {
       const lang = url.searchParams.get('lang') === 'da' ? 'da' : 'en'
       const all = texts()
-      return [200, { lang, languages: [{ code: 'en', name: 'English', reviewed: true }, { code: 'da', name: 'Dansk', reviewed: false }], steps: STEPS.map((id) => ({ id, title: `step.${id}.title` })), texts: lang === 'da' ? { ...all, ...danish } : all, version: '0.3.0-dev+mock', origin: 'https://example.test/project', ideas: ideas(lang), shell: process.env.MOCK_SHELL === 'window' ? 'window' : 'browser' }]
+      return [200, { lang, languages: [{ code: 'en', name: 'English', reviewed: true }, { code: 'da', name: 'Dansk', reviewed: false }], steps: STEPS.map((id) => ({ id, title: `step.${id}.title` })), texts: lang === 'da' ? { ...all, ...danish } : all, version: '0.3.0-dev+mock', origin: 'https://example.test/project', ideas: ideas(lang), install_ways: waysData().ways, shell: process.env.MOCK_SHELL === 'window' ? 'window' : 'browser' }]
     },
     'POST /api/lang': (b) => { m.lang = String(b.lang); return [200, state()] },
     'POST /api/goto': (b) => { setStep(b.step as Step); return [200, state()] },
@@ -199,7 +208,7 @@ export function mockApi(): Plugin {
         asks: { id: string; level: string }[]
         browser_keeps: { id: string; store: string; names: string[] }[]
         outside_control: string[]
-        webview: Record<string, { backend: string; maker: string; date: string; status: string; items: { id: string; host?: string; what: Record<string, string>; result: Record<string, string> }[] }>
+        webview: Record<string, { backend: string; maker: string; date: string; status: string; items: { id: string; host?: string; what?: Record<string, string>; result?: Record<string, string> }[] }>
       }
       const w = data.webview[sys]
       return [200, {
@@ -211,7 +220,7 @@ export function mockApi(): Plugin {
         asks: data.asks.map((a) => ({ id: a.id, level: a.level })),
         kept: data.browser_keeps.map((k) => ({ id: k.id, store: k.store, names: k.names })),
         outside: data.outside_control,
-        window: { backend: w.backend, maker: w.maker, date: w.date, status: w.status, items: w.items.map((i) => ({ id: i.id, host: i.host, what: i.what[lang] ?? i.what.en, result: i.result[lang] ?? i.result.en })) },
+        window: { backend: w.backend, maker: w.maker, date: w.date, status: w.status, items: w.items.map((i) => ({ id: i.id, host: i.host, what: i.what?.[lang] ?? i.what?.en ?? '', result: i.result?.[lang] ?? i.result?.en ?? '' })) },
         log_file: sys === 'windows' ? 'C:\\Users\\mock\\AppData\\Local\\plainhome-ai-connector\\plainhome-ai-connector.log' : '/home/mock/.config/plainhome-ai-connector/plainhome-ai-connector.log',
       }]
     },
@@ -221,6 +230,7 @@ export function mockApi(): Plugin {
       inst.opened = true
       return [200, installView()]
     },
+    'POST /api/install/place': (b) => { inst.way = String(b.way ?? ''); inst.page = Number(b.page ?? 0); return [200, installView()] },
     'POST /api/install/watch': async () => { await sleep(300); if (inst.opened) inst.polls++; return [200, installView()] },
     'POST /api/find/discover': async () => { await sleep(700); return [200, { instances: [{ name: 'Home', base_url: BASE, version: '2026.11.2' }, { name: 'Summer house', base_url: 'http://192.0.2.40:8123', version: '2026.9.1' }] }] },
     'POST /api/find/connect': async (b) => {
@@ -351,6 +361,8 @@ export function mockApi(): Plugin {
           if (url.searchParams.get('backup') === 'done') m.backup = { state: 'done', stage: 'engine.stage.done_unencrypted', backup_id: 'a1b2c3', name: 'plainhome-ai-connector safety backup 2026-11-21' }
           if (url.searchParams.get('kit') === '1') m.backups = { ...m.backups, automatic: true, schedule: 'daily at 04:45', emergency_kit_needed: true }
           if (m.current === 'done') demoJournal()
+          inst.way = url.searchParams.get('way') ?? ''
+          inst.page = Number(url.searchParams.get('page') ?? 0)
           res.statusCode = 302
           res.setHeader('Location', `/${url.searchParams.get('signin') === 'failed' ? '?signin=failed' : ''}`)
           return res.end()

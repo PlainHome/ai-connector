@@ -24,6 +24,7 @@
   "engine.imager_running": "Raspberry Pi Imager 已经打开。请关闭它，然后重试。已经打开的 Imager 会忽略 Home Assistant 镜像的列表。",
   "engine.imager_list_failed": "无法获取 Home Assistant 镜像的列表。请检查网络连接，然后重试。",
   "engine.imager_list_empty": "Home Assistant 的列表目前没有适用于 Raspberry Pi 5、4 或 3 的镜像。请稍后再试。",
+  "engine.install_place_invalid": "安装指南中没有这一页。请回到指南的开头，重新选择。",
   "engine.imager_declined": "系统询问是否允许 Raspberry Pi Imager 启动，而回答是“否”。请重试并回答“是”。Imager 需要这样才能写入 SD 卡。",
   "engine.imager_start_failed": "Raspberry Pi Imager 没有启动。如果 Windows 或您的 Mac 提出了问题，请先回答它，然后重试。",
   "engine.discover_failed": "搜索网络没有成功。您的网络可能不允许搜索。请改为输入您的 Home Assistant 的地址。",

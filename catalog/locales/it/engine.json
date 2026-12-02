@@ -338,5 +338,6 @@
   "engine.report_failed": "Non è stato possibile salvare il resoconto. Controlla che si possa scrivere nella tua cartella Download, poi riprova.",
   "engine.report_none": "Non c'è ancora nessun resoconto salvato da mostrare. Salvane prima uno.",
   "engine.report_folder_failed": "Non è stato possibile aprire la cartella. Il resoconto è qui: {path}",
-  "engine.copy_running": "Il tuo backup è ancora in fase di salvataggio su questo computer. Aspetta finché non dice che è finito, poi premi di nuovo «Termina». Se esci ora, la copia verrebbe interrotta a metà e non si potrebbe usare."
+  "engine.copy_running": "Il tuo backup è ancora in fase di salvataggio su questo computer. Aspetta finché non dice che è finito, poi premi di nuovo «Termina». Se esci ora, la copia verrebbe interrotta a metà e non si potrebbe usare.",
+  "engine.install_place_invalid": "Quella pagina della guida all'installazione non esiste. Torna all'inizio della guida e scegli di nuovo."
 }

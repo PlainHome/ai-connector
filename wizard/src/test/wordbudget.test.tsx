@@ -6,7 +6,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Assistant, BackupsView, ExposeView, JournalEntry } from '../api/types.ts'
-import { BASE, fakeClient, FACTS_OS, makeAssistant, makeState, T } from './fixture.ts'
+import { BASE, fakeClient, FACTS_OS, INSTALL_WAYS, makeAssistant, makeInstallView, makeState, T } from './fixture.ts'
 import { renderApp } from './render.tsx'
 
 const CAP = 130
@@ -46,6 +46,7 @@ function record(name: string) {
   return words()
 }
 
+const noLinks = { installer_download: '', installer_releases: '', secure_boot_guide: '', ha_install_guide: '' }
 const imager = { installed: true, running: false, download_url: 'https://dl.test/imager.exe', page_url: 'https://pi.test/software' }
 const assistants: Assistant[] = [
   makeAssistant({ id: 'claude_code', installed: true, found: 'app', app_name: 'Claude', plan: { need: 'paid', smallest_plan: 'Pro', checked: '2026-11-23', note_key: 'ui.assistant.claude_code.plan_note' } }),
@@ -59,6 +60,21 @@ const entries: JournalEntry[] = [
   { id: 'j1', time: '2026-11-21T10:00:00Z', kind: 'token', target: 't', text: 'test.engine.journal.token', params: { name: 'tok-1' }, undone: false },
 ]
 
+// Install ways (plan 2026-12-02-install-ways, task 7): the chooser, the twelve guided pages of the mini PC
+// way before the watch page, the virtual machine page and the shared watch page, each on Windows (the
+// default system of the fixture) with every fold closed. Pictures are not words; their credit lines are.
+const installAt = (way: 'pi' | 'minipc' | 'vm', pageId: string, system = 'windows') => async () => {
+  const w = INSTALL_WAYS.find((x) => x.id === way)!
+  const i = w.pages.findIndex((p) => p.id === pageId)
+  if (i < 0) throw new Error(`no page ${way}/${pageId}`)
+  const c = fakeClient(makeState('install'))
+  c.getInstall.mockResolvedValue(makeInstallView({ way, page: i, system }))
+  await renderApp(c)
+  const heading = pageId === 'watch' ? T('ui.install.watch_heading') : T(`ui.install.${way}.${pageId}.title`)
+  await screen.findByRole('heading', { name: heading })
+}
+const MINIPC_BEFORE_WATCH = INSTALL_WAYS.find((x) => x.id === 'minipc')!.pages.filter((p) => p.id !== 'watch').map((p) => p.id)
+
 const results: Record<string, number> = {}
 async function page(name: string, open: () => Promise<unknown>) {
   await open()
@@ -68,7 +84,7 @@ async function page(name: string, open: () => Promise<unknown>) {
 describe('word budget', () => {
   const pages: [string, () => Promise<void>][] = [
     ['welcome', async () => { await renderApp(fakeClient(makeState('welcome'))); await screen.findByText(T('ui.welcome.key_warning')) }],
-    ['install', async () => void (await renderApp((() => { const c = fakeClient(makeState('install')); c.getInstall.mockResolvedValue({ imager, found: [] }); return c })()))],
+    ['install', async () => void (await renderApp((() => { const c = fakeClient(makeState('install')); c.getInstall.mockResolvedValue({ imager, found: [], way: 'pi', page: 0, links: noLinks }); return c })()))],
     ['find', async () => {
       const c = fakeClient(makeState('find'))
       c.discover.mockResolvedValue({ instances: [{ name: 'Home', base_url: BASE, version: '2026.11.2' }] })
@@ -77,8 +93,8 @@ describe('word budget', () => {
     }],
     ['install-2', async () => {
       const c = fakeClient(makeState('install'))
-      c.getInstall.mockResolvedValue({ imager, found: [] })
-      c.installOpen.mockResolvedValue({ imager: { ...imager, running: true }, found: [] })
+      c.getInstall.mockResolvedValue({ imager, found: [], way: 'pi', page: 0, links: noLinks })
+      c.installOpen.mockResolvedValue({ imager: { ...imager, running: true }, found: [], way: 'pi', page: 0, links: noLinks })
       await renderApp(c)
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.have_all') }))
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.open') }))
@@ -86,7 +102,7 @@ describe('word budget', () => {
     }],
     ['install-3', async () => {
       const c = fakeClient(makeState('install'))
-      c.getInstall.mockResolvedValue({ imager, found: [] })
+      c.getInstall.mockResolvedValue({ imager, found: [], way: 'pi', page: 0, links: noLinks })
       await renderApp(c)
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.have_all') }))
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.written_already') }))
@@ -94,14 +110,26 @@ describe('word budget', () => {
     }],
     ['install-4', async () => {
       const c = fakeClient(makeState('install'))
-      c.getInstall.mockResolvedValue({ imager, found: [] })
-      c.installWatch.mockResolvedValue({ imager, found: [{ name: 'homeassistant', url: 'http://10.0.0.5', version: '', state: 'onboarding' }] })
+      c.getInstall.mockResolvedValue({ imager, found: [], way: 'pi', page: 0, links: noLinks })
+      c.installWatch.mockResolvedValue({ imager, way: 'pi', page: 0, links: noLinks, found: [{ name: 'homeassistant', url: 'http://10.0.0.5', version: '', state: 'onboarding' }] })
       await renderApp(c)
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.have_all') }))
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.written_already') }))
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.pi_on') }))
       await screen.findByText(T('ui.install.state.onboarding'))
     }],
+    ['install-way', async () => {
+      const c = fakeClient(makeState('install'))
+      c.getInstall.mockResolvedValue(makeInstallView({ way: '', page: 0 }))
+      await renderApp(c)
+      await screen.findByRole('heading', { name: T('ui.install.way.heading') })
+    }],
+    ...MINIPC_BEFORE_WATCH.map((id): [string, () => Promise<void>] => [`install-minipc-${id}`, installAt('minipc', id)]),
+    ['install-minipc-admin-linux', installAt('minipc', 'admin', 'linux')],
+    ['install-minipc-disk-linux', installAt('minipc', 'disk', 'linux')],
+    ['install-minipc-download-darwin', installAt('minipc', 'download', 'darwin')],
+    ['install-vm-outline', installAt('vm', 'outline')],
+    ['install-watch-minipc', installAt('minipc', 'watch')],
     ['backup-done', async () => {
       const c = fakeClient(makeState('backup', { facts: FACTS_OS }))
       c.backupStatus.mockResolvedValue({ state: 'done', name: 'safety 1', size: 1000000, copy: { state: 'idle', folder: '/home/u/Downloads' } } as never)
@@ -203,6 +231,10 @@ describe('word budget', () => {
       await screen.findByRole('heading', { level: 1, name: T('ui.guide.boards_title') })
     }],
   ]
+
+  it('the install pages the budget covers are the twelve before watch', () => {
+    expect(MINIPC_BEFORE_WATCH).toHaveLength(12)
+  })
 
   for (const [name, open] of pages) {
     it(`${name} stays within ${CAP} words with every fold closed`, async () => {

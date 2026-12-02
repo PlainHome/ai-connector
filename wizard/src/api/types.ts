@@ -79,6 +79,29 @@ export interface Catalog {
   log_file?: string
   /** The sentences of the page "Getting started with your assistant", for the chosen language. */
   ideas: Idea[]
+  /** The ways of installing Home Assistant that the install step offers, with their pages (catalog/installways.json). */
+  install_ways: InstallWay[]
+}
+
+/** One way of installing Home Assistant. systems, when present, limits the way to those systems. */
+export interface InstallWay {
+  id: string
+  advanced?: boolean
+  systems?: string[]
+  pages: InstallPage[]
+}
+
+/**
+ * One page of a way; its texts are ui.install.<way>.<page>.*. shot is a picture id, link one of
+ * installer_download, secure_boot_guide, ha_install_guide. systems limits the page to those systems;
+ * on a system in untried the page says it was not yet tried there and shows no picture.
+ */
+export interface InstallPage {
+  id: string
+  shot?: string
+  link?: string
+  systems?: string[]
+  untried?: string[]
 }
 
 /** The groups of ideas, in page order (catalog/ideas.go IdeaGroups). */
@@ -176,7 +199,10 @@ export interface Instance { name: string; base_url: string; version?: string }
 
 export interface ImagerInfo { installed: boolean; running: boolean; download_url: string; page_url: string }
 export interface InstallInstance { name: string; url: string; version: string; state: InstallState }
-export interface InstallView { imager: ImagerInfo; found: InstallInstance[] }
+export type InstallWayId = 'pi' | 'minipc' | 'vm'
+export interface InstallLinksView { installer_download: string; installer_releases: string; secure_boot_guide: string; ha_install_guide: string }
+export interface InstallView { imager: ImagerInfo; found: InstallInstance[]; way: InstallWayId | ''; page: number; links: InstallLinksView; system: string }
+export interface InstallPlaceRequest { way: InstallWayId | ''; page: number }
 
 export interface Problem {
   code: string
@@ -371,6 +397,8 @@ export interface ConnectEvent { index: number; change: AppliedChange }
 export interface ContractTypes {
   Catalog: Catalog
   Idea: Idea
+  InstallWay: InstallWay
+  InstallPage: InstallPage
   ReportResult: ReportResult
   TrailRequest: TrailRequest
   PromiseView: PromiseView
@@ -386,6 +414,8 @@ export interface ContractTypes {
   ImagerInfo: ImagerInfo
   InstallInstance: InstallInstance
   InstallView: InstallView
+  InstallPlaceRequest: InstallPlaceRequest
+  InstallLinksView: InstallLinksView
   State: State
   Instance: Instance
   Problem: Problem

@@ -12,9 +12,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/plainhome/ai-connector/catalog"
 	"github.com/plainhome/ai-connector/internal/api"
 	"github.com/plainhome/ai-connector/internal/ha"
 	"github.com/plainhome/ai-connector/internal/imager"
+	"github.com/plainhome/ai-connector/internal/state"
 )
 
 // The install step: for someone with no Home Assistant yet. The program hands
@@ -34,6 +36,7 @@ const (
 	keyImagerListEmpty   = "engine.imager_list_empty"
 	keyImagerDeclined    = "engine.imager_declined"
 	keyImagerStartFailed = "engine.imager_start_failed"
+	keyInstallPlace      = "engine.install_place_invalid"
 
 	// listFileName is the list the Imager is started with, in the state folder.
 	listFileName = "haos-imager-list.json"
@@ -87,11 +90,106 @@ func (e *Engine) imagerInfo() api.ImagerInfo {
 	}
 }
 
-func (e *Engine) installView() api.InstallView {
+func (e *Engine) installView() (api.InstallView, error) {
 	e.mu.Lock()
 	found := append([]api.InstallInstance{}, e.installFound...)
 	e.mu.Unlock()
-	return *(&api.InstallView{Imager: e.imagerInfo(), Found: found}).Normalize()
+	d := e.store.Get()
+	c, err := installCatalog()
+	if err != nil {
+		e.opts.Trail.Logf("install: the catalogue could not be loaded: %v", err)
+		return api.InstallView{}, &Error{Key: keyInternal, Status: http.StatusInternalServerError}
+	}
+	// A saved place the catalogue no longer has (a way renamed or shortened, a
+	// damaged file) is reported as no place; the file is left as it is.
+	way, page := d.InstallWay, d.InstallPage
+	if !installPlaceExists(c, way, page) {
+		way, page = "", 0
+	}
+	v := &api.InstallView{Imager: e.imagerInfo(), Found: found, Way: way, Page: page, Links: installLinks(c, e.installEnv().GOOS, d.Lang), System: e.installEnv().GOOS}
+	return *v.Normalize(), nil
+}
+
+// installCatalog loads the catalogue once: it is embedded in the program and
+// never changes while it runs, and the watch page asks for the view every few
+// seconds.
+var installCatalog = sync.OnceValues(catalog.Load)
+
+// installPageID is the catalogue id of a saved place's page and the number of
+// pages of its way, or "" when the catalogue has no such place.
+func installPageID(c *catalog.Catalog, way string, page int) (string, int) {
+	for _, w := range c.InstallWays() {
+		if w.ID == way && page >= 0 && page < len(w.Pages) {
+			return w.Pages[page].ID, len(w.Pages)
+		}
+	}
+	return "", 0
+}
+
+// installPlaceExists says whether the catalogue has this way and page.
+func installPlaceExists(c *catalog.Catalog, way string, page int) bool {
+	for _, w := range c.InstallWays() {
+		if w.ID == way && page >= 0 && page < len(w.Pages) {
+			return true
+		}
+	}
+	return false
+}
+
+// installLinks picks the pinned addresses for this system and language: the
+// forwarding download for Windows and macOS, the releases page elsewhere, and
+// the Secure Boot guide in the language when it has one, else in English.
+func installLinks(c *catalog.Catalog, goos, lang string) api.InstallLinksView {
+	l := c.InstallLinks()
+	dl := l.InstallerDownload[goos]
+	if dl == "" {
+		dl = l.InstallerReleases
+	}
+	sb := l.SecureBootGuide[lang]
+	if sb == "" {
+		sb = l.SecureBootGuide["en"]
+	}
+	return api.InstallLinksView{InstallerDownload: dl, InstallerReleases: l.InstallerReleases, SecureBootGuide: sb, HAInstallGuide: l.HAInstallGuide}
+}
+
+// InstallPlace keeps where the person is in the install pages, so a restart
+// returns to it. ("", 0) clears it. A place the catalogue does not have
+// changes nothing. It stores the way and the page number, nothing else.
+func (e *Engine) InstallPlace(ctx context.Context, way string, page int) (api.InstallView, error) {
+	if err := e.inInstallStep(); err != nil {
+		return api.InstallView{}, err
+	}
+	valid := way == "" && page == 0
+	pageID := ""
+	if !valid {
+		c, err := installCatalog()
+		if err != nil {
+			e.opts.Trail.Logf("install: the catalogue could not be loaded: %v", err)
+			return api.InstallView{}, &Error{Key: keyInternal, Status: http.StatusInternalServerError}
+		}
+		pageID, _ = installPageID(c, way, page)
+		valid = pageID != ""
+	}
+	if !valid {
+		return api.InstallView{}, &Error{Key: keyInstallPlace, Status: http.StatusBadRequest}
+	}
+	changed := false
+	if err := e.store.Update(func(d *state.Data) {
+		changed = d.InstallWay != way || d.InstallPage != page
+		d.InstallWay, d.InstallPage = way, page
+	}); err != nil {
+		return api.InstallView{}, err
+	}
+	// One line per change of place, so a helper can see where the person got
+	// stuck: the catalogue's ids only.
+	if changed {
+		if way == "" {
+			e.opts.Trail.Logf("install: place none")
+		} else {
+			e.opts.Trail.Logf("install: place %s/%s", way, pageID)
+		}
+	}
+	return e.installView()
 }
 
 // InstallView reports the Imager as it is now and what the last watch found.
@@ -99,7 +197,7 @@ func (e *Engine) InstallView(ctx context.Context) (api.InstallView, error) {
 	if err := e.inInstallStep(); err != nil {
 		return api.InstallView{}, err
 	}
-	return e.installView(), nil
+	return e.installView()
 }
 
 // InstallOpen builds the list file and starts the Imager with it. It refuses
@@ -151,7 +249,7 @@ func (e *Engine) InstallOpen(ctx context.Context) (api.InstallView, error) {
 		return api.InstallView{}, &Error{Key: keyImagerStartFailed, Status: http.StatusInternalServerError}
 	}
 	tr.Logf("install: Raspberry Pi Imager was started with the program's list")
-	return e.installView(), nil
+	return e.installView()
 }
 
 // writeList writes the list into the state folder with a temp file and a
@@ -236,7 +334,7 @@ func (e *Engine) InstallWatch(ctx context.Context) (api.InstallView, error) {
 		return api.InstallView{}, err
 	}
 	if e.opts.Discover == nil {
-		return e.installView(), nil // the search is off: nothing to watch with
+		return e.installView() // the search is off: nothing to watch with
 	}
 	// one round at a time: a second call (another tab, a slow round) waits for
 	// the first and then runs, so an older round cannot overwrite a newer one
@@ -290,7 +388,7 @@ func (e *Engine) InstallWatch(ctx context.Context) (api.InstallView, error) {
 	e.installFound = found
 	e.mu.Unlock()
 	e.logSearchRound("install", len(res.Instances), found)
-	return e.installView(), nil
+	return e.installView()
 }
 
 // sentinelVersion is what a Home Assistant OS that is still preparing

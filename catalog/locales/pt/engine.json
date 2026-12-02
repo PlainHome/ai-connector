@@ -338,5 +338,6 @@
   "engine.report_failed": "O relatório não pôde ser guardado. Verifique se é possível escrever na sua pasta de transferências (Downloads) e tente de novo.",
   "engine.report_none": "Ainda não há nenhum relatório guardado para mostrar. Guarde primeiro um.",
   "engine.report_folder_failed": "A pasta não pôde ser aberta. O relatório está aqui: {path}",
-  "engine.copy_running": "A sua cópia de segurança ainda está a ser guardada neste computador. Espere até dizer que terminou e depois carregue outra vez em “Terminar”. Se sair agora, a cópia ficaria cortada e não poderia ser usada."
+  "engine.copy_running": "A sua cópia de segurança ainda está a ser guardada neste computador. Espere até dizer que terminou e depois carregue outra vez em “Terminar”. Se sair agora, a cópia ficaria cortada e não poderia ser usada.",
+  "engine.install_place_invalid": "Essa página do guia de instalação não existe. Volte ao início do guia e escolha de novo."
 }

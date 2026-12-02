@@ -218,6 +218,15 @@
 .install-state { font-weight: 600; }
 .install-state-ready { color: var(--ok); }
 .way-install { padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
+.way-card { inline-size: 100%; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.way-page a.btn { text-decoration: none; }
+.way-card:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.way-page > p { max-inline-size: 40em; }
+.way-page .shot { margin: 0; }
+.way-page .shot img { inline-size: 100%; max-inline-size: 100%; block-size: auto; }
+.shot-credit > span { display: block; }
+.way-foot { padding-block-start: var(--space-2); }
+.nav-start { display: flex; align-items: center; gap: var(--space-2); }
 
 /* The emergency kit: the most visible thing on the Automatic backups page. */
 .kit-alert { border-width: 3px; background: var(--amber-soft); padding: var(--space-5) var(--space-5) var(--space-6); }

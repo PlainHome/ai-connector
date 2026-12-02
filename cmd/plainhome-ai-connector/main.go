@@ -172,7 +172,7 @@ func serve(args []string, rep *reporter) error {
 	lg.Printf("start (browser: %v, search: %v)", !*noBrowser, !*noDiscovery)
 	// Every line the engine and the server write passes through one cleaning
 	// function; in a build whose version contains "dev" they also write the full trail.
-	tr := trail.New(lg.Printf, devBuild(version))
+	tr := trail.New(lg.Printf, detailedTrail(version))
 	lg.Printf("detailed trail: %v", tr.Detailed())
 	shell, why := chooseShell(shellGOOS, *browserFlag, *noBrowser)
 	lg.Printf("shell: %s (%s)", shell, why)

@@ -338,5 +338,6 @@
   "engine.report_failed": "El informe no se pudo guardar. Comprueba que se puede escribir en tu carpeta Descargas y vuelve a intentarlo.",
   "engine.report_none": "Todavía no hay ningún informe guardado que mostrar. Guarda uno primero.",
   "engine.report_folder_failed": "La carpeta no se pudo abrir. El informe está aquí: {path}",
-  "engine.copy_running": "Tu copia de seguridad todavía se está guardando en este equipo. Espera a que diga que ha terminado y vuelve a pulsar «Terminar». Si te vas ahora, la copia quedaría cortada y no se podría usar."
+  "engine.copy_running": "Tu copia de seguridad todavía se está guardando en este equipo. Espera a que diga que ha terminado y vuelve a pulsar «Terminar». Si te vas ahora, la copia quedaría cortada y no se podría usar.",
+  "engine.install_place_invalid": "Esa página de la guía de instalación no existe. Vuelve al principio de la guía y elige de nuevo."
 }

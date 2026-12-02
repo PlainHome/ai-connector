@@ -6,7 +6,9 @@ import { fakeClient, makeState, T } from '../test/fixture.ts'
 import { openFolds, renderApp } from '../test/render.tsx'
 
 const imager = (over: Partial<InstallView['imager']> = {}): InstallView['imager'] => ({ installed: true, running: false, download_url: 'https://dl.test/imager.exe', page_url: 'https://pi.test/software', ...over })
-const view = (over: Partial<InstallView['imager']> = {}, found: InstallView['found'] = []): InstallView => ({ imager: imager(over), found })
+const noLinks = { installer_download: '', installer_releases: '', secure_boot_guide: '', ha_install_guide: '' }
+const view = (over: Partial<InstallView['imager']> = {}, found: InstallView['found'] = []): InstallView => ({ imager: imager(over), found, way: 'pi', page: 0, system: 'windows', links: noLinks })
+const at = (page: number): InstallView => ({ ...view(), page })
 const btn = (key: string) => screen.getByRole('button', { name: T(key) })
 
 function setup(v: InstallView = view()) {
@@ -368,16 +370,14 @@ describe('Install page', () => {
       fireEvent.click(await screen.findByRole('button', { name: T('ui.install.written_already') }))
       await screen.findByText(T('ui.install.pi.2'))
       first.unmount()
-      sessionStorage.setItem('plainhome-ai-connector.install.part', '3')
-      await renderApp(setup())
+      await renderApp(setup(at(2))) // the engine keeps the place: Raspberry Pi way, page 3 of 4
       expect(await screen.findByText(T('ui.install.pi.2'))).toBeTruthy()
       expect(screen.queryByRole('button', { name: T('ui.install.have_all') })).toBeNull()
     })
 
     it('in part 4 a reload keeps the part and the time the search has run', async () => {
-      sessionStorage.setItem('plainhome-ai-connector.install.part', '4')
       sessionStorage.setItem('plainhome-ai-connector.install.elapsed', String(29 * 60_000 + 55_000))
-      const c = setup()
+      const c = setup(at(3))
       await renderApp(c)
       await screen.findByRole('heading', { level: 2, name: T('ui.install.watch_heading') })
       expect(screen.getByText(T('ui.install.elapsed.other', { n: 29 }), { exact: false })).toBeTruthy()
@@ -385,17 +385,16 @@ describe('Install page', () => {
       expect(await screen.findByText(T('ui.install.check_heading'))).toBeTruthy()
     })
 
-    it('stores only the part number and the time, under namespaced keys', async () => {
+    it('stores only the time, under a namespaced key (the part lives in the engine)', async () => {
       await toPart4(setup())
       await waitFor(() => expect(sessionStorage.length).toBeGreaterThan(0))
       await act(() => vi.advanceTimersByTimeAsync(10_000))
       const keys = Object.keys(sessionStorage).sort()
-      expect(keys.every((k) => k.startsWith('plainhome-ai-connector.install.'))).toBe(true)
+      expect(keys).toEqual(['plainhome-ai-connector.install.elapsed'])
       for (const k of keys) expect(sessionStorage.getItem(k)).toMatch(/^\d+$/)
     })
 
     it('junk in storage is ignored', async () => {
-      sessionStorage.setItem('plainhome-ai-connector.install.part', '9')
       sessionStorage.setItem('plainhome-ai-connector.install.elapsed', 'abc')
       await renderApp(setup())
       expect(await screen.findByRole('button', { name: T('ui.install.have_all') })).toBeTruthy()
@@ -404,7 +403,7 @@ describe('Install page', () => {
     it.each([['have_one'], ['back']])('leaving for Find or Welcome (%s) clears the stored values', async (which) => {
       const c = setup()
       await toPart4(c)
-      await waitFor(() => expect(sessionStorage.getItem('plainhome-ai-connector.install.part')).toBe('4'))
+      await waitFor(() => expect(sessionStorage.getItem('plainhome-ai-connector.install.elapsed')).not.toBeNull())
       fireEvent.click(which === 'back' ? screen.getByRole('button', { name: T('ui.common.back') }) : btn('ui.install.have_one'))
       await waitFor(() => expect(c.goto).toHaveBeenCalled())
       await waitFor(() => expect(Object.keys(sessionStorage).filter((k) => k.startsWith('plainhome-ai-connector.install.'))).toEqual([]))

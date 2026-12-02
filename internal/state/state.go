@@ -24,6 +24,10 @@ type Data struct {
 	// it, or an older state file that does not say). A found instance's name is
 	// never followed to an address outside the home network.
 	BaseHow string `json:"base_how,omitempty"`
+	// InstallWay and InstallPage are the place in the install step: which way
+	// ("pi", "minipc", "vm"; empty for none) and which of its pages. Nothing else.
+	InstallWay  string `json:"install_way,omitempty"`
+	InstallPage int    `json:"install_page,omitempty"`
 	// InstallID is six random characters made once, not secret. It is part of the
 	// name of the Full level's access key, so that two computers with the same
 	// name never take each other's key.
@@ -171,7 +175,7 @@ func (s *Store) updateLocked(fn func(*Data)) error {
 }
 
 func clone(d Data) Data {
-	out := Data{Lang: d.Lang, Theme: d.Theme, BaseURL: d.BaseURL, BaseHow: d.BaseHow, InstallID: d.InstallID, User: d.User, Current: d.Current,
+	out := Data{Lang: d.Lang, Theme: d.Theme, BaseURL: d.BaseURL, BaseHow: d.BaseHow, InstallWay: d.InstallWay, InstallPage: d.InstallPage, InstallID: d.InstallID, User: d.User, Current: d.Current,
 		Steps: make(map[string]string, len(d.Steps)), Journal: make([]Entry, len(d.Journal))}
 	for k, v := range d.Steps {
 		out.Steps[k] = v

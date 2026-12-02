@@ -1,440 +1,208 @@
-// Install Home Assistant: for a person who has none yet. One page, four parts
-// that open in turn: what you need, Raspberry Pi Imager, the card is written,
-// and the program looking for the new Home Assistant. The program never writes
-// a disk: the Imager does, with a list that offers only Home Assistant OS.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ApiError } from '../api/client.ts'
-import type { InstallInstance, InstallView } from '../api/types.ts'
+// Install Home Assistant: for a person who has none yet. The step first offers the ways (Raspberry Pi,
+// mini PC, virtual machine), then shows the chosen way's pages. The engine keeps the way and the page
+// (state.json), so a reload or a restart of the program opens where the person was. The program never
+// writes a disk and starts no program on the mini PC and virtual machine ways: it opens links.
+import { useEffect, useRef, useState } from 'react'
+import type { InstallView, InstallWay, InstallWayId } from '../api/types.ts'
 import ErrorNotice from '../components/ErrorNotice.tsx'
-import { Check, Download, Refresh, Spinner } from '../components/Icons.tsx'
-import Fold from '../components/Fold.tsx'
-import LinkOut from '../components/LinkOut.tsx'
 import StepFrame from '../components/StepFrame.tsx'
 import { useApi, useWizard } from '../context.ts'
 import { useI18n } from '../i18n.ts'
-import { safeUrl } from '../url.ts'
 import { toApiError, useCall } from '../useCall.ts'
+import type { ApiError } from '../api/client.ts'
+import Chooser from './install/Chooser.tsx'
+import GuidedWay from './install/GuidedWay.tsx'
+import PiWay from './install/PiWay.tsx'
+import { clearStored } from './install/storage.ts'
+import { isWayId } from './install/texts.ts'
+import { shownOn, stepFrom } from './install/ways.ts'
 
-export const POLL_MS = 10_000
-/** After this long a short list of things to check is added; the search goes on. */
-export const LONG_WAIT_MS = 30 * 60_000
+export { LONG_WAIT_MS, POLL_MS } from './install/Watch.tsx'
 
-type Part = 1 | 2 | 3 | 4
+interface Place {
+  way: InstallWayId | ''
+  page: number
+}
+const NOWHERE: Place = { way: '', page: 0 }
 
-// A reload must not send the person back to part 1, so the part and the search time are kept in
-// sessionStorage. It may be missing or throw (private windows, some embedded browsers): every
-// access is guarded, and the page works as before without it. Nothing else is stored.
-const KEY_PART = 'plainhome-ai-connector.install.part'
-const KEY_ELAPSED = 'plainhome-ai-connector.install.elapsed'
-function store(): Storage | null {
-  try {
-    return window.sessionStorage ?? null
-  } catch {
-    return null
+const offeredOn = (w: InstallWay, system: string | null) => !w.systems || system === null || w.systems.includes(system)
+
+/**
+ * The place as the engine keeps it, checked against the data: an unknown way is the chooser (null), a
+ * page out of range is the nearest one, and a page this system does not show is the next one it does.
+ */
+function resolve(ways: InstallWay[], place: Place, system: string | null): { way: InstallWay; id: InstallWayId; page: number } | null {
+  const way = place.way === '' ? undefined : ways.find((w) => w.id === place.way && offeredOn(w, system))
+  if (!way || !isWayId(way.id) || way.pages.length === 0) return null
+  let page = Math.min(Math.max(Math.trunc(place.page) || 0, 0), way.pages.length - 1)
+  if (system !== null && !shownOn(way.pages[page], system)) {
+    const nearest = stepFrom(way.pages, page, 1, system)
+    page = nearest >= 0 ? nearest : Math.max(stepFrom(way.pages, page, -1, system), 0)
   }
-}
-function saveNum(key: string, n: number) {
-  try {
-    store()?.setItem(key, String(Math.floor(n)))
-  } catch {
-    /* no storage: nothing is kept */
-  }
-}
-function loadNum(key: string): number | null {
-  try {
-    const v = store()?.getItem(key)
-    return v != null && /^\d{1,12}$/.test(v) ? Number(v) : null
-  } catch {
-    return null
-  }
-}
-function clearStored() {
-  for (const k of [KEY_PART, KEY_ELAPSED]) {
-    try {
-      store()?.removeItem(k)
-    } catch {
-      /* ignore */
-    }
-  }
-}
-function loadPart(): Part {
-  const n = loadNum(KEY_PART)
-  return n === 1 || n === 2 || n === 3 || n === 4 ? n : 1
-}
-
-function Heading({ n, id, textKey, done }: { n: number; id: string; textKey: string; done?: boolean }) {
-  const { t } = useI18n()
-  return (
-    <h2 id={id} className="part-head">
-      <span className="part-num" aria-hidden="true">
-        {done ? <Check /> : n}
-      </span>
-      {t(textKey)}
-    </h2>
-  )
-}
-
-function Found({ items, onUse, busy }: { items: InstallInstance[]; onUse: (i: InstallInstance) => void; busy: boolean }) {
-  const { t } = useI18n()
-  return (
-    <ul className="choice-list">
-      {items.map((i) => (
-        <li key={i.url} className="choice">
-          <span className="choice-text">
-            <span className="choice-title">{i.name}</span>
-            <span className="choice-sub">{i.version ? t('ui.find.instance_detail', { address: i.url, version: i.version }) : i.url}</span>
-            <span className={`install-state install-state-${i.state}`}>{t(`ui.install.state.${i.state}`)}</span>
-            {i.state === 'preparing' && <span className="field-hint">{t('ui.install.state.preparing_note')}</span>}
-            {i.state === 'onboarding' && (
-              <LinkOut href={i.url} titleKey="ui.install.account_link">
-                <span className="field-hint">{t('ui.install.account_soon')}</span>
-                <Fold title={t('ui.common.details')}>
-                  <p>{t('ui.install.account_desc')}</p>
-                </Fold>
-              </LinkOut>
-            )}
-          </span>
-          {i.state === 'ready' && (
-            <button type="button" className="btn small" onClick={() => onUse(i)} disabled={busy}>
-              {busy && <Spinner />}
-              {t('ui.install.use_this')}
-              <span className="sr-only">{i.url}</span>
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
+  return { way, id: way.id, page }
 }
 
 export default function Install() {
-  const { t, tn } = useI18n()
+  const { t } = useI18n()
   const client = useApi()
-  const { go, refresh } = useWizard()
+  const { go, catalog } = useWizard()
   const view = useCall()
-  const open = useCall()
-  const use = useCall()
   const skip = useCall()
   const [info, setInfo] = useState<InstallView | null>(null)
-  const [part, setPart] = useState<Part>(loadPart)
-  const [opened, setOpened] = useState(false)
-  const [found, setFound] = useState<InstallInstance[]>([])
-  const [pollFailed, setPollFailed] = useState(false)
-  const [elapsed, setElapsed] = useState(() => (loadPart() === 4 ? (loadNum(KEY_ELAPSED) ?? 0) : 0))
-  const [watchError, setWatchError] = useState<ApiError | null>(null)
-  const [notReady, setNotReady] = useState(false)
+  const [place, setPlace] = useState<Place | null>(null)
+  // The error of the latest place save only (an older save's outcome says nothing about the page on screen).
+  const [saveError, setSaveError] = useState<ApiError | null>(null)
+  // The system the program runs on (windows, darwin, linux) comes with the install view: a page made for
+  // another system is skipped, and a page not yet tried on this one says so and shows no picture.
+  const system = info === null ? null : (info.system ?? '')
+  const ways = catalog.install_ways ?? []
 
   const read = () =>
-    view.run(async () => {
-      setInfo(await client.getInstall())
+    void view.run(async () => {
+      const r = await client.getInstall()
+      setInfo(r)
+      // Only the first answer sets the place; later reads (check again) leave it alone.
+      setPlace((p) => p ?? { way: r.way ?? '', page: r.page ?? 0 })
     })
 
   useEffect(() => {
-    saveNum(KEY_PART, part)
-  }, [part])
-  // Leaving the page, for Find or Welcome, forgets both values.
-  useEffect(() => clearStored, [])
-
-  useEffect(() => {
-    void read()
+    read()
     // Read once when the page opens; "Check again" repeats it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const openImager = () =>
-    open.run(async () => {
-      const r = await client.installOpen()
-      setInfo(r)
-      setOpened(true)
+  // Leaving the page, for Find or Welcome, forgets the search time.
+  useEffect(() => clearStored, [])
+
+  // Every move is saved through the engine, in order. The page moves at once and does not wait for the
+  // answer: when saving fails, the saved place stays behind the page on screen, and the error box offers to
+  // save the place on screen again. Only the latest save sets or clears the box.
+  const current = useRef<Place>(NOWHERE)
+  const queue = useRef<Promise<unknown> | null>(null)
+  const latest = useRef(0)
+  const moved = useRef(false)
+  const sameTask = useRef(false)
+  // The click count of the click being handled: the second click of a double click says 2.
+  const clickCount = useRef(1)
+  useEffect(() => {
+    const note = (e: MouseEvent) => {
+      clickCount.current = e.detail
+    }
+    document.addEventListener('click', note, true)
+    return () => document.removeEventListener('click', note, true)
+  }, [])
+  const enqueue = (p: Place) => {
+    const prev = queue.current
+    const job: Promise<unknown> = prev ? prev.catch(() => undefined).then(() => client.installPlace(p.way, p.page)) : client.installPlace(p.way, p.page)
+    queue.current = job
+    void job.finally(() => {
+      if (queue.current === job) queue.current = null
+    }).catch(() => undefined)
+    return job
+  }
+  const persist = (p: Place) => {
+    const mine = ++latest.current
+    setSaveError(null)
+    enqueue(p).then(
+      () => {
+        if (latest.current === mine) setSaveError(null)
+      },
+      (e: unknown) => {
+        if (latest.current === mine) setSaveError(toApiError(e))
+      },
+    )
+  }
+  // guarded: a guided page (the button stays in the same place on the next page, so the second click of a
+  // double click would press the next page's button). The Raspberry Pi parts have different buttons.
+  const move = (p: Place, guarded = true) => {
+    if (guarded && (clickCount.current > 1 || sameTask.current)) return
+    // A second move in the same task is the same click twice (nothing a person can do).
+    sameTask.current = true
+    setTimeout(() => (sameTask.current = false), 0)
+    moved.current = true
+    if (p.way === '' || p.way !== current.current.way) clearStored()
+    current.current = p
+    setPlace(p)
+    persist(p)
+  }
+  // "I already have Home Assistant": the place is reset (so the step opens at the ways when the person
+  // comes back), then Find opens. A reset that fails does not keep the person here.
+  const haveOne = () =>
+    void skip.run(async () => {
+      current.current = NOWHERE
+      latest.current++
+      await enqueue(NOWHERE).catch(() => undefined)
+      await go('find')
     })
 
-  // The poll: only while part 4 shows and the tab is visible, one call at a time.
-  // Elapsed time counts only time the search really ran: each finished poll adds the time since the
-  // last one, capped, so a laptop that slept does not count the hours it was asleep.
-  const last = useRef(0)
-  const ran = useRef(loadPart() === 4 ? (loadNum(KEY_ELAPSED) ?? 0) : 0)
-  const failKey = useRef('')
-  const failCount = useRef(0)
-  const alive = useRef(true)
-  const polling = useRef(false)
-  const poll = useCallback(async () => {
-    if (polling.current || document.visibilityState !== 'visible') return
-    polling.current = true
-    try {
-      const r = await client.installWatch()
-      if (alive.current) {
-        setFound(r.found)
-        setPollFailed(false)
-        setWatchError(null)
-      }
-      failKey.current = ''
-      failCount.current = 0
-    } catch (e) {
-      const err = toApiError(e)
-      // One failure may be a blip: the calm line. The same error twice in a row is shown in full.
-      failCount.current = failKey.current === err.error ? failCount.current + 1 : 1
-      failKey.current = err.error
-      if (alive.current) {
-        setPollFailed(true)
-        setWatchError(failCount.current >= 2 ? err : null)
-      }
-    } finally {
-      polling.current = false
-      const now = Date.now()
-      ran.current += Math.min(Math.max(now - last.current, 0), 2 * POLL_MS)
-      last.current = now
-      saveNum(KEY_ELAPSED, ran.current)
-      if (alive.current) setElapsed(ran.current)
-    }
-  }, [client])
-
-  useEffect(() => {
-    if (part !== 4) return
-    alive.current = true
-    last.current = Date.now()
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const loop = async () => {
-      await poll()
-      if (!stopped) timer = setTimeout(() => void loop(), POLL_MS)
-    }
-    void loop()
-    return () => {
-      stopped = true
-      alive.current = false
-      if (timer) clearTimeout(timer)
-    }
-  }, [part, poll])
-
-  // Fill the chosen address into Find: connect there, then move on. Find opens
-  // already connected, with one click (Continue) left.
-  // The answer is read as the Find page reads it: only an onboarded instance is a success.
-  const choosing = useRef(false)
-  const chooseInstance = (i: InstallInstance) => {
-    if (choosing.current) return
-    choosing.current = true
-    setNotReady(false)
-    void use
-      .run(async () => {
-        const r = await client.findConnect(i.url, true)
-        if (!r.onboarded) {
-          setNotReady(true)
-          return
-        }
-        await refresh()
-        await go('find')
-      })
-      .finally(() => {
-        choosing.current = false
-      })
-  }
-
-  const imager = info?.imager
-  const minutes = Math.floor(elapsed / 60_000)
-  const download = safeUrl(imager?.download_url)
-  const page = safeUrl(imager?.page_url)
-  const missing = !!imager && !imager.installed
-  const running = !!imager && imager.installed && imager.running && !opened
-
-  return (
-    <StepFrame lead={<p>{t('ui.install.lead')}</p>} hideNext>
-      <section className="block" aria-labelledby="i-need">
-        <Heading n={1} id="i-need" textKey="ui.install.need_heading" done={part > 1} />
-        {/* A part that is done shows only its heading; the page stays one short screen. */}
-        {part === 1 && (
-          <>
-            <ul className="marked">
-              {[1, 2, 3, 4].map((n) => (
-                <li key={n}>
-                  <Check className="mark-never" />
-                  <span>{t(`ui.install.need.${n}`)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="notice notice-warn">
-              <div className="notice-body">
-                <p className="notice-title">{t('ui.install.erase_warning')}</p>
-              </div>
-            </div>
-            <div className="actions start">
-              <button type="button" className="btn" onClick={() => setPart(2)}>
-                {t('ui.install.have_all')}
-              </button>
-            </div>
-          </>
+  const footer = (withChange: boolean) => (
+    <>
+      <div className="actions start way-foot">
+        {withChange && (
+          <button type="button" className="btn ghost" onClick={() => move(NOWHERE)}>
+            {t('ui.install.way.change')}
+          </button>
         )}
-      </section>
-
-      {part >= 2 && (
-        <section className="block" aria-labelledby="i-imager">
-          <Heading n={2} id="i-imager" textKey="ui.install.imager_heading" done={part > 2} />
-          <div role="status" className="status-line">
-            {view.busy && t('ui.install.checking')}
-          </div>
-          <ErrorNotice error={view.error} onRetry={() => void read()} readOnly />
-
-          {missing && part === 2 && (
-            <>
-              <p>{t('ui.install.imager_missing')}</p>
-              <div className="actions start">
-                {download && (
-                  <a className="btn" href={download} target="_blank" rel="noopener noreferrer">
-                    <Download />
-                    {t('ui.install.download')}
-                    <span className="sr-only">{t('ui.common.opens_new_tab')}</span>
-                  </a>
-                )}
-                <button type="button" className="btn" onClick={() => void read()} disabled={view.busy}>
-                  <Refresh />
-                  {t('ui.install.installed_check')}
-                </button>
-              </div>
-              {page && (
-                <p className="field-hint">
-                  <a href={page} target="_blank" rel="noopener noreferrer">
-                    {t('ui.install.other_systems')}
-                    <span className="sr-only">{t('ui.common.opens_new_tab')}</span>
-                  </a>
-                </p>
-              )}
-            </>
-          )}
-
-          {running && part === 2 && (
-            <div className="notice notice-warn">
-              <div className="notice-body">
-                <p className="notice-title">{t('ui.install.imager_running')}</p>
-                <button type="button" className="btn small" onClick={() => void read()} disabled={view.busy}>
-                  <Refresh />
-                  {t('ui.common.check_again')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {imager?.installed && !running && part <= 3 && (
-            <>
-              {part === 2 && !opened && (
-                <p>{t('ui.install.imager_ready')}</p>
-              )}
-              <div className="actions start">
-                <button type="button" className={opened ? 'btn small' : 'btn'} onClick={() => void openImager()} disabled={open.busy}>
-                  {open.busy && <Spinner />}
-                  {t(opened ? 'ui.install.open_again' : 'ui.install.open')}
-                </button>
-              </div>
-              {part === 2 && (
-                <Fold title={t('ui.install.details_imager')}>
-                  <p>{t('ui.install.imager_reporting')}</p>
-                  <p>{t('ui.install.list_note')}</p>
-                  <p>{t('ui.install.permission_note')}</p>
-                  <p>{t('ui.install.window_note')}</p>
-                </Fold>
-              )}
-              <ErrorNotice error={open.error} onRetry={open.error?.error === 'engine.imager_missing' ? () => void read() : () => void openImager()} readOnly />
-              {open.error?.error === 'engine.imager_missing' && (
-                <div className="actions start">
-                  {download && (
-                    <a className="btn" href={download} target="_blank" rel="noopener noreferrer">
-                      <Download />
-                      {t('ui.install.download')}
-                      <span className="sr-only">{t('ui.common.opens_new_tab')}</span>
-                    </a>
-                  )}
-                </div>
-              )}
-              {opened && (
-                <>
-                  <p className="notice-title">{t('ui.install.in_imager')}</p>
-                  <ol className="seq">
-                    {[1, 2, 3, 4].map((n) => (
-                      <li key={n}>{t(`ui.install.step.${n}`)}</li>
-                    ))}
-                  </ol>
-                  {part === 2 && (
-                    <div className="actions start">
-                      <button type="button" className="btn" onClick={() => setPart(3)}>
-                        {t('ui.install.written')}
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-
-          {part === 2 && !opened && (
-            <div className="actions start">
-              <button type="button" className="btn ghost" onClick={() => setPart(3)}>
-                {t('ui.install.written_already')}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {part >= 3 && (
-        <section className="block" aria-labelledby="i-pi">
-          <Heading n={3} id="i-pi" textKey="ui.install.pi_heading" done={part > 3} />
-          {part === 3 && (
-            <>
-              <ol className="seq">
-                {[1, 2, 3].map((n) => (
-                  <li key={n}>{t(`ui.install.pi.${n}`)}</li>
-                ))}
-              </ol>
-              <div className="actions start">
-                <button type="button" className="btn" onClick={() => setPart(4)}>
-                  {t('ui.install.pi_on')}
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-      )}
-
-      {part >= 4 && (
-        <section className="block" aria-labelledby="i-watch">
-          <Heading n={4} id="i-watch" textKey="ui.install.watch_heading" />
-          <p>{t('ui.install.slow_short')}</p>
-          <Fold title={t('ui.install.details_wait')}>
-            <p>{t('ui.install.slow_first_start')}</p>
-          </Fold>
-          <div role="status" className="status-line">
-            {found.length === 0 && <Spinner />}
-            {found.length === 0 ? t('ui.install.searching') : t('ui.install.found_heading')}
-            {' '}
-            {minutes < 1 ? t('ui.install.elapsed_under') : tn('ui.install.elapsed', minutes, { n: minutes })}
-          </div>
-          {pollFailed && !watchError && <p className="field-hint">{t('ui.install.poll_failed')}</p>}
-          <ErrorNotice error={watchError} readOnly />
-          {found.length > 0 && <Found items={found} onUse={chooseInstance} busy={use.busy} />}
-          {notReady && <p className="field-hint" role="status">{t('ui.install.not_ready')}</p>}
-          <ErrorNotice error={use.error} readOnly />
-          {elapsed >= LONG_WAIT_MS && (
-            <div className="notice notice-info">
-              <div className="notice-body">
-                <p className="notice-title">{t('ui.install.check_heading')}</p>
-                <ul className="marked">
-                  {[1, 2, 3, 4].map((n) => (
-                    <li key={n}>
-                      <Check className="mark-never" />
-                      <span>{t(`ui.install.check.${n}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      <div className="actions start">
-        <button type="button" className="btn ghost" onClick={() => void skip.run(() => go('find'))} disabled={skip.busy}>
+        <button type="button" className="btn ghost" onClick={haveOne} disabled={skip.busy}>
           {t('ui.install.have_one')}
         </button>
       </div>
       <ErrorNotice error={skip.error} />
-    </StepFrame>
+    </>
+  )
+  const notice = <ErrorNotice error={saveError} onRetry={() => persist(current.current)} />
+
+  // What "try again" saves: the place on screen.
+  const shownAt = place === null ? null : resolve(ways, place, system)
+  const shownWay = shownAt?.id ?? ''
+  const shownPage = shownAt?.page ?? 0
+  useEffect(() => {
+    current.current = { way: shownWay, page: shownPage }
+  }, [shownWay, shownPage])
+
+  if (place === null) {
+    // The first read of the place failed: say so, with a way to try again. While it is on its way nothing
+    // shows (a frame with a heading before the page is there would let a reader meet an empty step).
+    if (!view.error) return null
+    return (
+      <StepFrame lead={<p>{t('ui.install.lead')}</p>} hideNext>
+        <ErrorNotice error={view.error} onRetry={read} readOnly />
+        {footer(false)}
+      </StepFrame>
+    )
+  }
+
+  const at = resolve(ways, place, system)
+  if (at === null) {
+    const offered = ways.filter((w) => offeredOn(w, system))
+    return <Chooser ways={offered} onChoose={(id) => move({ way: id, page: 0 })} footer={footer(false)} notice={notice} moved={moved} />
+  }
+  const { way, page } = at
+  if (way.id === 'pi') {
+    return (
+      <PiWay
+        page={page}
+        info={info}
+        setInfo={setInfo}
+        read={read}
+        view={view}
+        onMove={(n) => move({ way: 'pi', page: n }, false)}
+        footer={footer(true)}
+        notice={notice}
+      />
+    )
+  }
+  return (
+    <GuidedWay
+      way={way}
+      page={page}
+      links={info?.links ?? { installer_download: '', installer_releases: '', secure_boot_guide: '', ha_install_guide: '' }}
+      system={system ?? ''}
+      onMove={(n) => move({ way: at.id, page: n })}
+      onChangeWay={() => move(NOWHERE)}
+      footer={footer}
+      notice={notice}
+      moved={moved}
+    />
   )
 }

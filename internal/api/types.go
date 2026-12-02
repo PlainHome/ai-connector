@@ -161,6 +161,30 @@ type Catalog struct {
 	// Ideas are the sentences on the page "Getting started with your assistant"
 	// for the chosen language (catalog/ideas.json).
 	Ideas []Idea `json:"ideas"`
+	// InstallWays are the ways of installing Home Assistant that the install
+	// step offers, with their pages (catalog/installways.json).
+	InstallWays []InstallWay `json:"install_ways"`
+}
+
+// InstallWay is one way of installing Home Assistant: pi, minipc or vm.
+// Systems, when present, limits the way to those systems.
+type InstallWay struct {
+	ID       string        `json:"id"`
+	Advanced bool          `json:"advanced,omitempty"`
+	Systems  []string      `json:"systems,omitempty"`
+	Pages    []InstallPage `json:"pages"`
+}
+
+// InstallPage is one page of a way; its texts are ui.install.<way>.<page>.*.
+// Shot is a picture id, Link one of installer_download, secure_boot_guide,
+// ha_install_guide. Systems limits the page to those systems; on a system in
+// Untried the page says it was not yet tried there and shows no picture.
+type InstallPage struct {
+	ID      string   `json:"id"`
+	Shot    string   `json:"shot,omitempty"`
+	Link    string   `json:"link,omitempty"`
+	Systems []string `json:"systems,omitempty"`
+	Untried []string `json:"untried,omitempty"`
 }
 
 // Idea is one sentence a person can give their assistant. Text and Needs are
@@ -324,6 +348,30 @@ type InstallInstance struct {
 type InstallView struct {
 	Imager ImagerInfo        `json:"imager"`
 	Found  []InstallInstance `json:"found"`
+	// Way and Page are where the person was in the install pages ("" and 0
+	// before any choice). Links are the web addresses for this system and language.
+	Way   string           `json:"way"`
+	Page  int              `json:"page"`
+	Links InstallLinksView `json:"links"`
+	// System is the system the program runs on (windows, darwin or linux), as
+	// the runtime reports it: the install pages skip and mark pages by it.
+	System string `json:"system"`
+}
+
+// InstallLinksView holds the pinned web addresses the install pages open in
+// the browser. The program never contacts them.
+type InstallLinksView struct {
+	InstallerDownload string `json:"installer_download"`
+	InstallerReleases string `json:"installer_releases"`
+	SecureBootGuide   string `json:"secure_boot_guide"`
+	HAInstallGuide    string `json:"ha_install_guide"`
+}
+
+// InstallPlaceRequest is the place the person is at in the install pages;
+// "" and 0 clear it.
+type InstallPlaceRequest struct {
+	Way  string `json:"way"`
+	Page int    `json:"page"`
 }
 
 type Instance struct {

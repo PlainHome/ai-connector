@@ -30,6 +30,14 @@ func (c *Catalog) Normalize() *Catalog {
 	if c.Ideas == nil {
 		c.Ideas = []Idea{}
 	}
+	if c.InstallWays == nil {
+		c.InstallWays = []InstallWay{}
+	}
+	for i := range c.InstallWays {
+		if c.InstallWays[i].Pages == nil {
+			c.InstallWays[i].Pages = []InstallPage{}
+		}
+	}
 	return c
 }
 

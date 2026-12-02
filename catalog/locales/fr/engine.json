@@ -338,5 +338,6 @@
   "engine.report_failed": "Le rapport n'a pas pu être enregistré. Vérifiez que l'on peut écrire dans votre dossier Téléchargements, puis réessayez.",
   "engine.report_none": "Il n'y a pas encore de rapport enregistré à afficher. Enregistrez-en un d'abord.",
   "engine.report_folder_failed": "Le dossier n'a pas pu être ouvert. Le rapport est ici : {path}",
-  "engine.copy_running": "Votre sauvegarde est encore en cours d'enregistrement sur cet ordinateur. Attendez qu'il soit indiqué qu'elle est terminée, puis appuyez de nouveau sur « Terminer ». Si vous partez maintenant, la copie serait coupée et ne pourrait pas être utilisée."
+  "engine.copy_running": "Votre sauvegarde est encore en cours d'enregistrement sur cet ordinateur. Attendez qu'il soit indiqué qu'elle est terminée, puis appuyez de nouveau sur « Terminer ». Si vous partez maintenant, la copie serait coupée et ne pourrait pas être utilisée.",
+  "engine.install_place_invalid": "Cette page du guide d'installation n'existe pas. Revenez au début du guide et choisissez à nouveau."
 }

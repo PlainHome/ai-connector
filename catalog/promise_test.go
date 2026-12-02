@@ -577,8 +577,8 @@ func TestPromiseWizardSourceIsListed(t *testing.T) {
 		for _, m := range wizardURL.FindAllStringSubmatch(text, -1) {
 			t.Errorf("%s writes the address %q: the wizard's code holds no address outside the program", file, m[1])
 		}
-		if wizardEmbed.MatchString(text) {
-			t.Errorf("%s embeds an image, script, frame or other resource by address: the wizard embeds nothing", file)
+		for _, problem := range wizardEmbedProblems(file, text) {
+			t.Errorf("%s %s", file, problem)
 		}
 		used := map[string]bool{}
 		for _, m := range wizardStorage.FindAllStringSubmatch(text, -1) {
@@ -726,6 +726,7 @@ func TestPromiseNamesEveryFieldOfTheStateFile(t *testing.T) {
 		"lang": {"the language"}, "theme": {"colour setting"}, "base_url": {"address of your Home Assistant"},
 		"base_how": {"found or typed"}, "install_id": {"names this installation"}, "user": {"fingerprint"},
 		"current": {"Where you are in the wizard"}, "steps": {"Where you are in the wizard"}, "journal": {"list of changes"},
+		"install_way": {"which way you chose"}, "install_page": {"which way you chose"},
 	}
 	text := mustLoad(t).Texts("en")["ui.promise.file.state.what"]
 	for _, f := range onDisk {

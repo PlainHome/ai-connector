@@ -116,6 +116,19 @@ func (e *Engine) buildReport() string {
 	line("")
 	line("== The wizard")
 	line("Current step: %s", st.Current)
+	// The installation way and page: ids from the catalogue, nothing else.
+	installWay, installPage, installPages := "", "", 0
+	if c, err := installCatalog(); err == nil {
+		if id, n := installPageID(c, d.InstallWay, d.InstallPage); id != "" {
+			installWay, installPage, installPages = d.InstallWay, id, n
+		}
+	}
+	if installWay == "" {
+		line("Installation way: none chosen")
+	} else {
+		line("Installation way: %s", installWay)
+		line("Installation page: %s (%d of %d)", installPage, d.InstallPage+1, installPages)
+	}
 	line("Signed in to Home Assistant: %v", st.SignedIn)
 	if st.BaseURL != "" {
 		line("Home Assistant address: %s (%s)", st.BaseURL, orDefault(d.BaseHow, "typed"))

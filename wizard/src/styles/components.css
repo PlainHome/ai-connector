@@ -322,3 +322,8 @@ input:disabled { cursor: not-allowed; }
 .promise-top { padding-inline-start: var(--space-5); display: grid; gap: var(--space-2); }
 .journal-undone { margin-block-start: var(--space-4); }
 .journal-undone > summary { cursor: pointer; color: var(--ink-2); font-size: var(--step--1); padding-block: var(--space-2); }
+
+/* A picture of a real screen (components/shots/Shot.tsx) */
+.shot { margin-block: var(--space-4); }
+.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-s); }
+.shot-credit { margin-block-start: var(--space-2); font-size: var(--step--1); color: var(--ink-2); }

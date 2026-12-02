@@ -39,8 +39,12 @@ type Catalog struct {
 	assistants []AssistantInfo
 	ideas      []Idea
 	promise    Promise
-	texts      map[string]map[string]string
-	stale      map[string]map[string]bool // per language: keys whose English text changed since they were translated
+	// the install ways (installways.json)
+	installWays  []InstallWay
+	installShots []InstallShot
+	installLinks InstallLinks
+	texts        map[string]map[string]string
+	stale        map[string]map[string]bool // per language: keys whose English text changed since they were translated
 }
 
 // Load reads the embedded files.
@@ -103,6 +107,9 @@ func loadFS(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if err := loadPromise(fsys, c); err != nil {
+		return nil, err
+	}
+	if err := loadInstallWays(fsys, c); err != nil {
 		return nil, err
 	}
 	return c, nil

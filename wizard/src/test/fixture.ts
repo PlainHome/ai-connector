@@ -5,8 +5,9 @@ import steps from '../../../catalog/locales/en/steps.json'
 import promise from '../../../catalog/locales/en/promise.json'
 import ui from '../../../catalog/locales/en/ui.json'
 import ideasData from '../../../catalog/ideas.json'
+import installWaysData from '../../../catalog/installways.json'
 import { ApiError, type ApiClient, type EventHandlers } from '../api/client.ts'
-import { STEP_IDS, type Assistant, type Catalog, type Idea, type PromiseView, type State, type StepId, type StepStatus, type Theme } from '../api/types.ts'
+import { STEP_IDS, type Assistant, type Catalog, type Idea, type InstallView, type InstallWay, type InstallWayId, type PromiseView, type State, type StepId, type StepStatus, type Theme } from '../api/types.ts'
 import { format } from '../i18n.ts'
 
 // Stand-ins for texts the engine owns (catalog/locales/en/engine.json).
@@ -59,6 +60,28 @@ export const IDEAS: Idea[] = (ideasData as { id: string; group: string; text_key
   .filter((i) => !i.langs)
   .map((i) => ({ id: i.id, group: i.group, text: i.text_key, needs: i.needs_key, needs_full: i.needs_full }))
 
+/** The real ways of catalog/installways.json, as the server sends them. */
+export const INSTALL_WAYS: InstallWay[] = (installWaysData as { ways: InstallWay[] }).ways
+
+/** What the engine sends for the install step: the place (way, page) and the resolved links. */
+export function makeInstallView(over: Partial<InstallView> & { system?: string } = {}): InstallView {
+  return {
+    imager: { installed: true, running: false, download_url: 'https://dl.test/imager.exe', page_url: 'https://pi.test/software' },
+    found: [],
+    way: '',
+    page: 0,
+    // The system the engine runs on (windows, darwin, linux), as the Go runtime says.
+    system: 'windows',
+    links: {
+      installer_download: 'https://plainhome.fyi/go/home-assistant-installer/windows',
+      installer_releases: 'https://github.com/home-assistant/installer/releases',
+      secure_boot_guide: 'https://plainhome.fyi/guides/secure-boot/',
+      ha_install_guide: 'https://www.home-assistant.io/installation/',
+    },
+    ...over,
+  } as InstallView
+}
+
 export function makeCatalog(lang = 'en', extra: Record<string, string> = {}, shell = 'browser'): Catalog {
   return {
     lang,
@@ -72,6 +95,7 @@ export function makeCatalog(lang = 'en', extra: Record<string, string> = {}, she
     origin: 'https://github.com/PlainHome/ai-connector',
     shell,
     ideas: IDEAS,
+    install_ways: INSTALL_WAYS,
   }
 }
 
@@ -186,7 +210,9 @@ export function fakeClient(state: State, over: Partial<Record<keyof ApiClient, u
     getState: vi.fn(async () => current),
     setLang: vi.fn(async (lang: string) => (current = { ...current, lang })),
     setTheme: vi.fn(async (theme: Theme) => (current = { ...current, theme })),
-    getInstall: vi.fn(async () => ({ imager: { installed: true, running: false, download_url: 'https://dl.test/imager.exe', page_url: 'https://pi.test/software' }, found: [] })),
+    getInstall: vi.fn(async () => makeInstallView()),
+    // The fake engine keeps the place the wizard asks it to keep and echoes it.
+    installPlace: vi.fn(async (way: InstallWayId | '', page: number) => makeInstallView({ way, page })),
     installOpen: vi.fn(),
     installWatch: vi.fn(async () => ({ imager: { installed: true, running: false, download_url: '', page_url: '' }, found: [] })),
     goto: vi.fn(opts.strict ? strictGoto(get, set) : async (step: StepId) => (current = makeState(step))),

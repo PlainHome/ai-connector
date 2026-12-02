@@ -91,10 +91,16 @@ func clearThenRelease(stateDir string, release func()) func() {
 	}
 }
 
-// devBuild reports whether this is a development build: only those honour the test hooks
+// devBuild reports whether this is a development build ("dev" only, not "beta"): only those honour the test hooks
 // (PLAINHOME_AI_CONNECTOR_TEST_WEBVIEW_ARGS, PLAINHOME_AI_CONNECTOR_TEST_SSH_ADDR). `make release` sets the version
 // from VERSION, which release builds do not call "dev".
 func devBuild(version string) bool { return strings.Contains(version, "dev") }
+
+// detailedTrail reports whether the detailed trail is written: dev and beta builds. Beta builds
+// get the trail but not the test hooks (devBuild stays "dev" only); final and rc builds get neither.
+func detailedTrail(version string) bool {
+	return strings.Contains(version, "dev") || strings.Contains(version, "beta")
+}
 
 // windowMarkerPresent reports whether the marker of a window attempt that did not end is
 // there (it does not remove it).

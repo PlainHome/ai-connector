@@ -79,11 +79,11 @@ describe('enum lists match Go', () => {
 describe('coverage', () => {
   // Keys of ContractTypes, kept in sync by the type annotation below.
   const tsTypes: Record<keyof ContractTypes, true> = {
-    Catalog: true, Idea: true, ReportResult: true, TrailRequest: true, Language: true, CatalogStep: true, Facts: true, ImagerInfo: true, InstallInstance: true, InstallView: true, State: true, Instance: true,
+    Catalog: true, Idea: true, InstallWay: true, InstallPage: true, ReportResult: true, TrailRequest: true, Language: true, CatalogStep: true, Facts: true, ImagerInfo: true, InstallInstance: true, InstallView: true, State: true, Instance: true,
     Problem: true, CheckResult: true, BackupStatus: true, BackupCopy: true, KitVerifyRequest: true, KitVerifyResult: true, KitWaiveRequest: true, AssistantPlan: true, Assistant: true, ExposeEntity: true,
     ExposeGroup: true, ExposeDevice: true, ExposeRoom: true, ExposeLocks: true, BackupLocation: true, ExposeView: true, McpView: true, ConnectRequest: true, Change: true,
     AppliedChange: true, VerifyResult: true, ConnectResult: true, BackupAgent: true,
-    BackupsView: true, JournalEntry: true, LangRequest: true, ThemeRequest: true, AssistantOpenRequest: true, AssistantTriedRequest: true, OKResponse: true, GotoRequest: true,
+    BackupsView: true, JournalEntry: true, LangRequest: true, ThemeRequest: true, AssistantOpenRequest: true, InstallPlaceRequest: true, InstallLinksView: true, AssistantTriedRequest: true, OKResponse: true, GotoRequest: true,
     ConnectURLRequest: true, BackupsApplyRequest: true, UndoRequest: true, DiscoverResponse: true,
     FindConnectResponse: true, SignInBeginResponse: true, AssistantsResponse: true,
     PlanResponse: true, JournalResponse: true, UndoResult: true, UndoResponse: true,

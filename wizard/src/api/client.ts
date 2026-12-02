@@ -17,6 +17,7 @@ import type {
   ExposeView,
   FindConnectResponse,
   InstallView,
+  InstallWayId,
   JournalResponse,
   OKResponse,
   ReportResult,
@@ -74,6 +75,8 @@ export interface ApiClient {
   getInstall(): Promise<InstallView>
   /** Starts Raspberry Pi Imager with the program's list. */
   installOpen(): Promise<InstallView>
+  /** Keeps where the person is in the install pages ('' and 0 clear it). */
+  installPlace(way: InstallWayId | '', page: number): Promise<InstallView>
   /** One round of looking for a new Home Assistant. */
   installWatch(): Promise<InstallView>
   discover(): Promise<DiscoverResponse>
@@ -183,6 +186,7 @@ export const api: ApiClient = {
   goto: (step) => post('/api/goto', { step }),
   getInstall: () => get('/api/install'),
   installOpen: () => post('/api/install/open'),
+  installPlace: (way, page) => post('/api/install/place', { way, page }),
   installWatch: () => post('/api/install/watch'),
   discover: () => post('/api/find/discover'),
   findConnect: (url, found) => post('/api/find/connect', found === undefined ? { url } : { url, found }),

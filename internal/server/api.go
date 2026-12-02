@@ -31,6 +31,7 @@ type API interface {
 	Connect(ctx context.Context, raw string) (api.FindConnectResponse, error)
 	InstallView(ctx context.Context) (api.InstallView, error)
 	InstallOpen(ctx context.Context) (api.InstallView, error)
+	InstallPlace(ctx context.Context, way string, page int) (api.InstallView, error)
 	InstallWatch(ctx context.Context) (api.InstallView, error)
 	SignInBegin() (api.SignInBeginResponse, error)
 	SignInComplete(ctx context.Context, state, code string) (api.State, error)
@@ -69,7 +70,7 @@ const (
 
 // bodyRoutes read a request body; the read timeout guards them.
 var bodyRoutes = map[string]bool{
-	"/api/lang": true, "/api/theme": true, "/api/goto": true, "/api/find/connect": true, "/api/connect/plan": true,
+	"/api/lang": true, "/api/theme": true, "/api/goto": true, "/api/install/place": true, "/api/find/connect": true, "/api/connect/plan": true,
 	"/api/connect/apply": true, "/api/backups/apply": true, "/api/backups/kit/verify": true, "/api/backups/kit/waive": true, "/api/undo": true, "/api/assistants/open": true, "/api/assistants/tried": true, "/api/trail": true,
 }
 
@@ -94,6 +95,7 @@ func (s *Server) table() []route {
 		{"POST", "/api/goto", s.gotoH},
 		{"GET", "/api/install", s.installView},
 		{"POST", "/api/install/open", s.installOpen},
+		{"POST", "/api/install/place", s.installPlace},
 		{"POST", "/api/install/watch", s.installWatch},
 		{"POST", "/api/find/discover", s.discoverH},
 		{"POST", "/api/find/connect", s.findConnect},
@@ -313,6 +315,13 @@ func (s *Server) catalogH(w http.ResponseWriter, r *http.Request) {
 	for _, i := range s.cat.Ideas(served) {
 		c.Ideas = append(c.Ideas, api.Idea{ID: i.ID, Group: i.Group, Text: i.TextKey, Needs: i.NeedsKey, NeedsFull: i.NeedsFull})
 	}
+	for _, w := range s.cat.InstallWays() {
+		way := api.InstallWay{ID: w.ID, Advanced: w.Advanced, Systems: w.Systems, Pages: []api.InstallPage{}}
+		for _, p := range w.Pages {
+			way.Pages = append(way.Pages, api.InstallPage{ID: p.ID, Shot: p.Shot, Link: p.Link, Systems: p.Systems, Untried: p.Untried})
+		}
+		c.InstallWays = append(c.InstallWays, way)
+	}
 	s.ok(w, c)
 }
 
@@ -454,6 +463,17 @@ func (s *Server) installOpen(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), shortTimeout)
 	defer cancel()
 	v, err := s.eng.InstallOpen(ctx)
+	respond(s, w, v, err)
+}
+
+func (s *Server) installPlace(w http.ResponseWriter, r *http.Request) {
+	var b api.InstallPlaceRequest
+	if !s.decode(w, r, &b) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), shortTimeout)
+	defer cancel()
+	v, err := s.eng.InstallPlace(ctx, b.Way, b.Page)
 	respond(s, w, v, err)
 }
 

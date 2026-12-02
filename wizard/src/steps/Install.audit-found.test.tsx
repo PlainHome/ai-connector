@@ -8,7 +8,7 @@ import { fakeClient, makeState, T } from '../test/fixture.ts'
 import { renderApp } from '../test/render.tsx'
 
 const imager: InstallView['imager'] = { installed: true, running: false, download_url: 'https://dl.test/imager.exe', page_url: 'https://pi.test/software' }
-const ready: InstallView = { imager, found: [{ name: 'homeassistant', url: 'http://10.0.0.5', version: '2026.11.2', state: 'ready' }] }
+const ready: InstallView = { imager, way: 'pi', page: 0, system: 'windows', links: { installer_download: '', installer_releases: '', secure_boot_guide: '', ha_install_guide: '' }, found: [{ name: 'homeassistant', url: 'http://10.0.0.5', version: '2026.11.2', state: 'ready' }] }
 const btn = (key: string) => screen.getByRole('button', { name: T(key) })
 const useBtn = () => screen.findByRole('button', { name: new RegExp(T('ui.install.use_this')) })
 

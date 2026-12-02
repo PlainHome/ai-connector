@@ -3,7 +3,7 @@ import type { Catalog } from './api/types.ts'
 import { STEP_IDS } from './api/types.ts'
 import { neighbour } from './context.ts'
 
-const catalog: Catalog = { lang: 'en', languages: [], steps: STEP_IDS.map((id) => ({ id, title: `step.${id}.title` })), texts: {}, version: '', origin: '', shell: 'browser', ideas: [] }
+const catalog: Catalog = { lang: 'en', languages: [], steps: STEP_IDS.map((id) => ({ id, title: `step.${id}.title` })), texts: {}, version: '', origin: '', shell: 'browser', ideas: [], install_ways: [] }
 
 describe('neighbour and the optional install step', () => {
   it('Welcome and Find skip it: the default path is Welcome, Find', () => {

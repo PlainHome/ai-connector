@@ -5,7 +5,7 @@
 // file, and so never the report a person hands to a helper.
 //
 // A Trail also knows whether the detailed trail is on (builds whose version
-// contains "dev"): Detailf lines (every page, every call, every plan and apply
+// contains "dev" or "beta"): Detailf lines (every page, every call, every plan and apply
 // row) are written only then, Logf lines always.
 package trail
 

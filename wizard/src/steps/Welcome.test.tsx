@@ -36,6 +36,21 @@ describe('Welcome', () => {
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(T('step.install.title'))
   })
 
+  it('the install button no longer names the Raspberry Pi alone', async () => {
+    await renderApp(fakeClient(makeState('welcome')))
+    expect(T('ui.welcome.install_button')).not.toMatch(/raspberry/i)
+    expect(T('ui.welcome.install_short')).toMatch(/mini PC/i)
+    expect(screen.getByRole('button', { name: T('ui.welcome.install_button') })).toBeTruthy()
+  })
+
+  it('the install button leads to the chooser', async () => {
+    const c = fakeClient(makeState('welcome')) // the engine has no saved way
+    await renderApp(c)
+    fireEvent.click(screen.getByRole('button', { name: T('ui.welcome.install_button') }))
+    await waitFor(() => expect(c.goto).toHaveBeenCalledWith('install'))
+    expect(await screen.findByRole('heading', { name: T('ui.install.way.heading') })).toBeTruthy()
+  })
+
   it('Start with an engine that works as the real one marks install skipped', async () => {
     const c = fakeClient(makeState('welcome'), {}, { strict: true })
     await renderApp(c)

@@ -103,6 +103,25 @@
    ]
   },
   {
+   "id": "home_assistant_installer",
+   "hosts": [
+    "github.com",
+    "release-assets.githubusercontent.com"
+   ]
+  },
+  {
+   "id": "plainhome_guides",
+   "hosts": [
+    "plainhome.fyi"
+   ]
+  },
+  {
+   "id": "home_assistant_docs",
+   "hosts": [
+    "www.home-assistant.io"
+   ]
+  },
+  {
    "id": "project_origin",
    "hosts": [
     "github.com"
@@ -165,6 +184,8 @@
     "base_url",
     "base_how",
     "install_id",
+    "install_way",
+    "install_page",
     "user",
     "current",
     "steps",
@@ -1035,10 +1056,9 @@
    "id": "install_progress",
    "store": "session_storage",
    "names": [
-    "plainhome-ai-connector.install.part",
     "plainhome-ai-connector.install.elapsed"
    ],
-   "ts": "wizard/src/steps/Install.tsx"
+   "ts": "wizard/src/steps/install/storage.ts"
   },
   {
    "id": "assistants_picked",

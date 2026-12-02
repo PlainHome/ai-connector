@@ -24,6 +24,7 @@
   "engine.imager_running": "Raspberry Pi Imager er allerede åpent. Lukk det, og prøv så igjen. Et Imager som allerede er åpent, ignorerer listen over Home Assistant-images.",
   "engine.imager_list_failed": "Listen over Home Assistant-images kunne ikke hentes. Sjekk internettforbindelsen, og prøv så igjen.",
   "engine.imager_list_empty": "Home Assistants liste har ingen image for en Raspberry Pi 5, 4 eller 3 akkurat nå. Prøv igjen senere.",
+  "engine.install_place_invalid": "Den siden i installasjonsguiden finnes ikke. Gå tilbake til starten av guiden, og velg på nytt.",
   "engine.imager_declined": "Systemet spurte om Raspberry Pi Imager får starte, og svaret var nei. Prøv igjen og svar ja. Imager trenger det for å skrive til et SD-kort.",
   "engine.imager_start_failed": "Raspberry Pi Imager startet ikke. Hvis Windows eller Mac-en din stilte et spørsmål, svar på det, og prøv så igjen.",
   "engine.discover_failed": "Søket på nettverket fungerte ikke. Nettverket ditt tillater kanskje ikke søk. Skriv inn adressen til Home Assistant i stedet.",

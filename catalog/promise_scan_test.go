@@ -325,7 +325,11 @@ var (
 	wizardNetwork = regexp.MustCompile(`\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|BroadcastChannel)\b\s*\(?`)
 	wizardURL     = regexp.MustCompile("['\"`]((?:https?:)?//[^'\"`]+)")
 	wizardStorage = regexp.MustCompile(`\b(localStorage|sessionStorage|indexedDB|document\.cookie|caches|serviceWorker|clipboard)\b`)
-	wizardEmbed   = regexp.MustCompile(`<(img|script|iframe|link|embed|object|audio|video|source)\b|new Image\(`)
+	// <img is not in this list: wizardEmbedProblems allows it in exactly one file, under a stricter rule.
+	wizardEmbed    = regexp.MustCompile(`<(script|iframe|link|embed|object|audio|video|source)\b|new Image\(`)
+	wizardImgTag   = regexp.MustCompile(`(?s)<img\b.*?/>`)
+	wizardImgOK    = regexp.MustCompile("^<img\\b[^>]*?\\bsrc=\\{?\\s*[`'\"]/shots/")
+	wizardImgNever = regexp.MustCompile(`(?i)https?:|//|data:|blob:|file:|\bsrcset\b|\.\./`)
 )
 
 // withoutCommentLines drops whole-line comments (// and /* ... */ blocks that
@@ -379,6 +383,39 @@ func wizardSources(t *testing.T) map[string]string {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	return out
+}
+
+// wizardShotFile is the one file that may write an <img>.
+const wizardShotFile = "wizard/src/components/shots/Shot.tsx"
+
+// wizardEmbedProblems reports what in one wizard source file embeds a resource
+// the wizard may not. Everything in wizardEmbed is refused everywhere. An <img>
+// is refused everywhere except in wizardShotFile, and there only when its src
+// is a relative same-origin path under /shots/ (a string or a template that
+// starts with it), with no srcset, no scheme, no "//" and no data: or blob:.
+func wizardEmbedProblems(file, text string) []string {
+	var out []string
+	if m := wizardEmbed.FindAllString(text, -1); len(m) > 0 {
+		out = append(out, "embeds a script, frame or other resource by address: the wizard embeds nothing but its own pictures")
+	}
+	imgs := wizardImgTag.FindAllString(text, -1)
+	if strings.Count(text, "<img") != len(imgs) {
+		out = append(out, "has an <img that is not closed with />: the rule cannot read its source")
+	}
+	if len(imgs) > 0 && file != wizardShotFile {
+		out = append(out, "writes an <img>: only "+wizardShotFile+" may")
+		return out
+	}
+	for _, tag := range imgs {
+		if !wizardImgOK.MatchString(tag) {
+			out = append(out, "has an <img> whose src is not a relative path under /shots/: "+tag)
+		}
+		// the src's own "/shots/" holds no "//", so any hit is an address or an extra attribute
+		if wizardImgNever.MatchString(strings.Replace(tag, "/>", "", 1)) {
+			out = append(out, "has an <img> with a remote, data:, blob: or srcset source: "+tag)
+		}
 	}
 	return out
 }

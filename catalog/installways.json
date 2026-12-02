@@ -1,0 +1,69 @@
+{
+  "ways": [
+    {
+      "id": "pi",
+      "pages": [
+        {"id": "need"},
+        {"id": "write"},
+        {"id": "start"},
+        {"id": "watch"}
+      ]
+    },
+    {
+      "id": "minipc",
+      "pages": [
+        {"id": "need"},
+        {"id": "download", "link": "installer_download", "untried": ["darwin", "linux"]},
+        {"id": "smartscreen", "shot": "win_smartscreen", "systems": ["windows"]},
+        {"id": "setup", "shot": "win_setup", "untried": ["darwin", "linux"]},
+        {"id": "choose", "shot": "hai_choose", "untried": ["darwin", "linux"]},
+        {"id": "admin", "shot": "hai_admin", "untried": ["darwin", "linux"]},
+        {"id": "stick", "shot": "hai_stick", "untried": ["darwin", "linux"]},
+        {"id": "close", "shot": "hai_done", "untried": ["darwin", "linux"]},
+        {"id": "secureboot", "link": "secure_boot_guide"},
+        {"id": "boot"},
+        {"id": "disk", "shot": "live_disks"},
+        {"id": "restart", "shot": "live_done"},
+        {"id": "watch"}
+      ]
+    },
+    {
+      "id": "vm",
+      "advanced": true,
+      "pages": [
+        {"id": "outline", "link": "ha_install_guide"},
+        {"id": "watch"}
+      ]
+    }
+  ],
+  "shots": [
+    {"id": "win_smartscreen", "file": "win_smartscreen.webp", "credit": "windows", "width": 532, "height": 500},
+    {"id": "win_setup", "file": "win_setup.webp", "credit": "hai", "width": 498, "height": 390},
+    {"id": "hai_choose", "file": "hai_choose.webp", "credit": "hai", "width": 1000, "height": 590},
+    {"id": "hai_admin", "file": "hai_admin.webp", "credit": "hai", "width": 1000, "height": 590},
+    {"id": "hai_stick", "file": "hai_stick.webp", "credit": "hai", "width": 1000, "height": 590},
+    {"id": "hai_done", "file": "hai_done.webp", "credit": "hai", "width": 1000, "height": 590},
+    {"id": "live_disks", "file": "live_disks.webp", "credit": "hai", "width": 680, "height": 590},
+    {"id": "live_done", "file": "live_done.webp", "credit": "hai", "width": 680, "height": 530}
+  ],
+  "links": {
+    "installer_version": "1.0.0-beta.1",
+    "checked": "2026-12-02",
+    "installer_download": {
+      "windows": "https://plainhome.fyi/go/home-assistant-installer/windows",
+      "darwin": "https://plainhome.fyi/go/home-assistant-installer/macos",
+      "other": "https://plainhome.fyi/go/home-assistant-installer/other"
+    },
+    "installer_targets": {
+      "windows": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.1/Home.Assistant.Installer_1.0.0-beta.1_x64-setup.exe",
+      "darwin": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.1/Home.Assistant.Installer_1.0.0-beta.1_universal.dmg",
+      "other": "https://github.com/home-assistant/installer/releases"
+    },
+    "installer_releases": "https://github.com/home-assistant/installer/releases",
+    "secure_boot_guide": {
+      "en": "https://plainhome.fyi/guides/secure-boot/",
+      "da": "https://plainhome.fyi/da/guides/secure-boot/"
+    },
+    "ha_install_guide": "https://www.home-assistant.io/installation/"
+  }
+}

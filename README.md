@@ -10,7 +10,13 @@ apps, makes a backup first and asks before each change. No terminal needed.
 
 ## Get it
 
-**Test version 0.6.3.** Pick your computer:
+**This is a BETA, version 0.7.0-beta.1.** The stable version is 0.6.3
+([get it here](https://github.com/PlainHome/ai-connector/releases/latest)). The beta adds three
+ways to install Home Assistant. It has only been tried on virtual machines and by automatic tests:
+see "What was not tested" under Status. The files below are the stable version; the beta files
+are on the page of all files.
+
+Pick your computer:
 
 - [Download for Windows](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-windows-amd64.exe)
 - [Download for Mac (Apple chip, M1 or newer)](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-macos-arm64.zip)
@@ -33,18 +39,29 @@ Anyway**. Step by step under "More" below.
 Nothing changes until you click. One button undoes what it set up; a few things stay, such as
 the safety backup.
 
-**No Home Assistant yet?** With a Raspberry Pi and a microSD card, an optional first step helps
-you install it from scratch: it opens Raspberry Pi Imager with Home Assistant ready to pick,
-waits while the Pi starts, and carries on from there. It takes about an hour.
+**No Home Assistant yet?** An optional first step helps you install it from scratch, in one of
+three ways. The program never writes a disk itself.
+
+- **Raspberry Pi with a microSD card.** It opens Raspberry Pi Imager with Home Assistant ready
+  to pick, waits while the Pi starts, and carries on from there.
+- **A mini PC, with a USB stick.** It leads you through Home Assistant Installer, a free program
+  from the Open Home Foundation that writes the stick, and through three settings on the mini PC.
+  Then it waits for the new Home Assistant and carries on.
+- **A virtual machine.** Marked Advanced. It links to Home Assistant's own guide.
+
+It takes about an hour.
 
 <details>
 <summary>Every step in detail</summary>
 
-0. Only if you have no Home Assistant yet and want to install it on a Raspberry Pi: opens
-   Raspberry Pi Imager so that it offers Home Assistant OS, waits while you write the card and
-   start the Pi, and sends you to Home Assistant's own page to create your account. The program
-   never writes a card itself. Open Imager with the button in the wizard, not on its own: on its
-   own it shows its standard list and writes the wrong system.
+0. Only if you have no Home Assistant yet: you choose how to install it. On a Raspberry Pi, it
+   opens Raspberry Pi Imager so that it offers Home Assistant OS, waits while you write the card
+   and start the Pi, and sends you to Home Assistant's own page to create your account. Open
+   Imager with the button in the wizard, not on its own: on its own it shows its standard list
+   and writes the wrong system. On a mini PC, it shows you each click in Home Assistant Installer
+   (with real pictures of it), then the three settings on the mini PC (UEFI start, Secure Boot
+   off, start from the stick), and waits for the new Home Assistant. For a virtual machine it
+   links to Home Assistant's own guide. The program never writes a card or a stick itself.
 1. Finds your Home Assistant on the network, or takes the address you type.
 2. Signs you in through Home Assistant's own login page. The program never sees your password.
 3. Checks the version and that you are an administrator.
@@ -143,6 +160,9 @@ The program does not contact these. After you click a link, it hands the address
 |---|---|
 | The web pages of the assistants' makers: Anthropic (Claude), OpenAI (ChatGPT) and Google (Antigravity), for downloading, signing up and prices. (`claude.com`, `claude.ai`, `chatgpt.com`, `antigravity.google`, `accounts.google.com`) | Only when you click such a link on the assistants page. The program gives the address to your browser; your browser contacts the page, not the program. |
 | Raspberry Pi's pages: the download page of the Imager and its download file. (`www.raspberrypi.com`, `downloads.raspberrypi.com`) | Only when you click such a link in the install step. Your browser contacts the page, not the program. |
+| The pages of Home Assistant Installer on GitHub: its download files, which come from GitHub's file server, and the list of all its versions. Home Assistant Installer is a free program from the Open Home Foundation that writes a USB stick for a mini PC. (`github.com`, `release-assets.githubusercontent.com`) | Only when you click such a link on the mini PC way of the install step. Your browser contacts the page, not the program. Home Assistant Installer is a separate program with its own connections: when it starts, it asks GitHub whether a newer version of itself exists, and it asks every Home Assistant it finds on your network whether its first-time set-up is done. When it writes the stick, it downloads Home Assistant OS and a small Linux system. |
+| This program's web site, plainhome.fyi: the guide to switching off Secure Boot, and the download address of Home Assistant Installer, which sends your browser on to the file on GitHub. (`plainhome.fyi`) | Only when you click such a link on the mini PC way of the install step. Your browser contacts the page, not the program. |
+| Home Assistant's own installation guide on home-assistant.io. (`www.home-assistant.io`) | Only when you click the link on the virtual machine way of the install step. Your browser contacts the page, not the program. |
 | The project page of this program. It may not be open yet while the program is being tested. (`github.com`) | Only when you click the link to it, in the rail or on this page. Your browser contacts the page, not the program. |
 | Pages inside your own Home Assistant, such as settings and backups. | Only when you click a link to one. Your browser opens it, next to the sign-in you already have there. |
 
@@ -182,9 +202,9 @@ The program does save files. It saves them only on this computer, and only the o
 
 | File | Windows | macOS | Linux | What is in it | Can it hold a secret? | What Undo does |
 |---|---|---|---|---|---|---|
-| The state file | `%LOCALAPPDATA%\plainhome-ai-connector\state.json` | `~/Library/Application Support/plainhome-ai-connector/state.json` | `~/.config/plainhome-ai-connector/state.json` | Where you are in the wizard, the language, the colour setting (same as this computer, light or dark), the address of your Home Assistant and whether it was found or typed, a short random code that names this installation (not secret, not your name), a short fingerprint (a scrambled code, not your name) of the Home Assistant user who last passed the check, so that a different user is noticed, plus the list of changes (see the next entry). Short-lived working files, whose names end in .tmp, exist while it is written. If the file was ever unreadable, the damaged copy is set aside under a name that starts with state.json.corrupt. A check refuses to write anything that looks like an access key. | No. | Kept. It is the record that makes Undo possible. Delete the folder by hand to remove it. |
+| The state file | `%LOCALAPPDATA%\plainhome-ai-connector\state.json` | `~/Library/Application Support/plainhome-ai-connector/state.json` | `~/.config/plainhome-ai-connector/state.json` | Where you are in the wizard, which way you chose to install Home Assistant and the page of it you were on, the language, the colour setting (same as this computer, light or dark), the address of your Home Assistant and whether it was found or typed, a short random code that names this installation (not secret, not your name), a short fingerprint (a scrambled code, not your name) of the Home Assistant user who last passed the check, so that a different user is noticed, plus the list of changes (see the next entry). Short-lived working files, whose names end in .tmp, exist while it is written. If the file was ever unreadable, the damaged copy is set aside under a name that starts with state.json.corrupt. A check refuses to write anything that looks like an access key. | No. | Kept. It is the record that makes Undo possible. Delete the folder by hand to remove it. |
 | The list of changes | `%LOCALAPPDATA%\plainhome-ai-connector\state.json` | `~/Library/Application Support/plainhome-ai-connector/state.json` | `~/.config/plainhome-ai-connector/state.json` | Inside the state file: one line for each change the program made, with what is needed to undo it, such as ids and earlier values. It holds no access key and no backup key, only short scrambled codes (fingerprints) used to recognise one, which cannot be used as the key. When you prove you have the emergency kit, it keeps one such code of your backup key, so that the program notices when that key is changed in Home Assistant. It does hold file paths and the address of your Home Assistant. | No. | Undo marks each line as undone. The lines stay. |
-| The log | `%LOCALAPPDATA%\plainhome-ai-connector\plainhome-ai-connector.log` | `~/Library/Application Support/plainhome-ai-connector/plainhome-ai-connector.log` | `~/.config/plainhome-ai-connector/plainhome-ai-connector.log` | A text file of what the program did and why it stopped: its version and a number that identifies each run, which way it showed the wizard, the host name of each link it opened (for a link into your Home Assistant, that is its address), the folder where it found an assistant's tool when it had to search wider, start-up problems with their details, and short error lines. In a test build (its version contains "dev") it also notes every page you open, every request the page makes with how long it took, every change in the list and what became of it, every search for Home Assistant with what it found, and each error with its details. It can hold your Home Assistant's address, the names of your devices and automations, and folder names, which can contain your user name. Every line is cleaned of long codes and of anything after a question mark in a web address. It is meant to hold no key and no sign-in code. When it passes about 250 kB, the program drops the older lines and keeps only the newest part, about 32 kB. If the program crashes, the log may end with a technical report of the crash. | No. | Kept. Undo does not touch it. You can delete it at any time. |
+| The log | `%LOCALAPPDATA%\plainhome-ai-connector\plainhome-ai-connector.log` | `~/Library/Application Support/plainhome-ai-connector/plainhome-ai-connector.log` | `~/.config/plainhome-ai-connector/plainhome-ai-connector.log` | A text file of what the program did and why it stopped: its version and a number that identifies each run, which way it showed the wizard, the host name of each link it opened (for a link into your Home Assistant, that is its address), the folder where it found an assistant's tool when it had to search wider, start-up problems with their details, and short error lines. In a test or beta build (its version contains "dev" or "beta") it also notes every page you open, every request the page makes with how long it took, every change in the list and what became of it, every search for Home Assistant with what it found, and each error with its details. It can hold your Home Assistant's address, the names of your devices and automations, and folder names, which can contain your user name. Every line is cleaned of long codes and of anything after a question mark in a web address. It is meant to hold no key and no sign-in code. When it passes about 250 kB, the program drops the older lines and keeps only the newest part, about 32 kB. If the program crashes, the log may end with a technical report of the crash. | No. | Kept. Undo does not touch it. You can delete it at any time. |
 | The start-up files | `%LOCALAPPDATA%\plainhome-ai-connector\instance.json`<br>`%LOCALAPPDATA%\plainhome-ai-connector\instance.lock` | `~/Library/Application Support/plainhome-ai-connector/instance.json`<br>`~/Library/Application Support/plainhome-ai-connector/instance.lock` | `~/.config/plainhome-ai-connector/instance.json`<br>`~/.config/plainhome-ai-connector/instance.lock` | Two small files that let a second start of the program find the running one: the port number (a numbered door, on this computer only), a random key made fresh for each run, the version and a number that identifies the running program. instance.json is removed when the program stops; instance.lock stays and is empty. | A random key made fresh for each run. It lets another copy of the program on this computer talk to the running one, and is useless once the program stops. It is not a key to Home Assistant. | Not part of Undo. instance.json goes away when the program stops. |
 | The window marker | `%LOCALAPPDATA%\plainhome-ai-connector\window-attempt` | `~/Library/Application Support/plainhome-ai-connector/window-attempt` | `~/.config/plainhome-ai-connector/window-attempt` | A tiny file holding a time. It exists only while the program is trying to open its window. If the program is killed at that moment it stays, and the next start uses your browser instead. | No. | Not part of Undo. It is removed when the window is on screen or when the program ends. |
 | The image list for the Imager | `%LOCALAPPDATA%\plainhome-ai-connector\haos-imager-list.json` | `~/Library/Application Support/plainhome-ai-connector/haos-imager-list.json` | `~/.config/plainhome-ai-connector/haos-imager-list.json` | The list of Home Assistant images handed to Raspberry Pi Imager, made from the list at home-assistant.io: names, sizes and download addresses. Short-lived working files, whose names start with .list- and end in .tmp, exist while it is written. | No. | Kept. Not part of Undo. |
@@ -217,7 +237,7 @@ These are not files of the program. The window or the browser keeps them for the
 |---|---|---|---|
 | The session cookie | `has_session_<port>` | A small piece of text called has_session_ followed by the number of the port the program is using this time. It holds a random code made when the program started, which shows that a page belongs to this run. It is not a Home Assistant key. | When you close the window or the browser. A browser that is set to bring back your tabs may keep it longer. That does no harm: each run makes a new secret and the program refuses the old one, so the cookie is useless once the program has stopped (and the port number in its name is a new one at the next start). |
 | The language flag | `plainhome-ai-connector.lang-chosen` | The word 1, saved under the name plainhome-ai-connector.lang-chosen in the browser's local storage, to remember that a language was chosen. The language itself is kept in the state file. | Not by itself. In a browser it stays until you clear the site data, and each run uses a new port, so each run leaves its own small flag. In the program's own window on Windows it stays in the web view's data folder; on a Mac the window is set not to keep it (not tried yet). |
-| The install step's place | `plainhome-ai-connector.install.part`, `plainhome-ai-connector.install.elapsed` | Two numbers saved under the names plainhome-ai-connector.install.part and plainhome-ai-connector.install.elapsed in the browser's session storage: which part of the install step you were at, and how many minutes the search has run. They let a reload keep your place. | When the install step is finished, or when you close the window or the browser tab. |
+| The install step's place | `plainhome-ai-connector.install.elapsed` | One number saved under the name plainhome-ai-connector.install.elapsed in the browser's session storage: how many minutes the search has run. It lets a reload keep that count. Which way you chose and the page you are on are kept in the state file instead. | When the install step is finished, or when you close the window or the browser tab. |
 | The assistants page's memory of your picks | `plainhome-ai-connector.assistants.picked` | The word 1, saved under the name plainhome-ai-connector.assistants.picked in the browser's session storage once you have picked an assistant, so that the page can tell you, after a reload, that your picks were lost. The picks themselves are not saved. | When you close the window or the browser tab. |
 | The clipboard |  | Only when you click a copy button: the text you asked to copy. That is a sentence to give your assistant, the details for a helper (with the log file's place), or the path of the backup copy. | When you copy something else, or switch off the computer. This program does not clear it. |
 | The browser's own history and cache |  | Only when the program shows its page in your browser instead of its own window: the browser keeps the address of the page in its history (127.0.0.1, the port, and a one-time start code that stops working after its first use or after two minutes), and may keep copies of the wizard's files in its cache, as it does for any page. This program does not control that. | When you clear your browser's history and cache. |
@@ -257,17 +277,19 @@ The program can also show these pages in your own browser instead of its own win
 
 ## Status
 
-A test build. The whole wizard has been run on Windows 11 and on one Mac at the Full helper
-level, with "Undo everything" afterwards. The program files are not signed yet.
+A BETA, 0.7.0-beta.1. The stable version is 0.6.3
+(https://github.com/PlainHome/ai-connector/releases/latest). The whole wizard has been run on Windows 11 and on one Mac at the Full helper
+level, with "Undo everything" afterwards, but with earlier versions, not this beta. The program
+files are not signed yet.
 
 <details>
 <summary>What was tried, what was not, and known faults</summary>
 
-**Version 0.6.3, a test build.** The wizard has
+**Version 0.7.0-beta.1, a beta.** The wizard has
 fourteen languages (English, Danish, German, Dutch, French, Spanish, Italian, Portuguese, Polish,
 Ukrainian, Swedish, Norwegian, Greek, Chinese Simplified). All except English are machine
-translated. Danish has been read by a native speaker; the other twelve have not, and the program
-says so on every page in those languages. The pages are
+translated. Danish has been read by a native speaker, except the new install pages of this beta; the
+other twelve have not been read, and the program says so on every page in those languages. The pages are
 short, with the longer explanations behind "Details". The wizard is light or dark, as the computer
 is or as you choose. After the set-up the last page offers two idea pages, "First prompts" and
 "Dashboard ideas", and buttons to change the backups, the access level or the assistants. Opening
@@ -275,10 +297,24 @@ the program again after the set-up asks for the sign-in and lands on the last pa
 for a helper" writes a text file for someone who helps you. Both access levels are built:
 **Control** (the assistant controls the devices you share) and **Full helper** (it can also read
 and change the configuration over SSH; Home Assistant OS only). An optional first step helps
-someone without Home Assistant put Home Assistant OS on an SD card for a Raspberry Pi, by opening
-Raspberry Pi Imager.
+someone without Home Assistant install it, in one of three ways (see below).
 
-What changed in 0.6.3 (2026-12-02):
+What is new since 0.6.3 (2026-12-02): the optional first step now offers three ways to install
+Home Assistant.
+
+- Raspberry Pi with a microSD card, through Raspberry Pi Imager, as before.
+- A mini PC, through a USB stick. The program leads the person through Home Assistant Installer
+  from the Open Home Foundation, which writes the stick, and through three settings on the mini
+  PC. The pages show real screenshots of Home Assistant Installer, each with a credit line; its
+  licence is in `third_party/home-assistant-installer`. The site plainhome.fyi has a guide for
+  the settings on Dell, HP and Lenovo mini PCs.
+- A virtual machine, marked Advanced, with a link to Home Assistant's own guide.
+- The way chosen and the page reached are kept in the state file. The report for a helper says
+  the way and the page.
+- A beta writes the detailed log, as the privacy section says.
+- The program still writes no disk itself.
+
+What changed in 0.6.3 (2026-12-02), and is part of this beta:
 
 - The lowest Home Assistant version accepted is now 2026.10 (it was 2026.2). With an older one the
   Check page stops with a message and a link to Home Assistant's updates, instead of failing later
@@ -287,13 +323,28 @@ What changed in 0.6.3 (2026-12-02):
   OneDrive as recommended (all fourteen languages).
 - The assistant's house rules have a new rule 14: try what you made, and never be the only judge
   of your own work (English and Danish).
-- The house rules now name zsh next to bash for loading the profile, so that the shortcut `ha_ssh`
-  is found by an assistant on a Mac too.
 
-What was tried with 0.6.3 (2026-12-02): the automatic tests, the end-to-end run against a throwaway
-Home Assistant in a container, and the Check page against a throwaway Home Assistant 2026.9.4 (it
-stops there with the message and the link) and 2026.11.3 (it passes). No person has run the 0.6.3
-files on Windows or on a Mac; the records below are with 0.6.2 files.
+The 0.6.3 changes were checked by automatic tests, the end-to-end run, and the Check page against
+a throwaway Home Assistant of an older and of the current version. No person has run the 0.7.0-beta.1 files
+on Windows or on a Mac; the records of earlier versions are below.
+
+What was tried with 0.7.0-beta.1 (2026-12-02):
+
+- The automatic tests, Go and wizard, including a limit on the number of words of every new page.
+- The end-to-end run on Linux in a browser against a throwaway Home Assistant, through the mini PC
+  way, with the program stopped and started again in the middle. It returned to the saved page.
+- On virtual machines only, in our own test set-up: the Windows build of Home Assistant Installer
+  1.0.0-beta.1, on Windows 11 in English, wrote a virtual USB stick, with the SmartScreen window
+  and the administrator question. A virtual mini PC (UEFI, Secure Boot off) started from that
+  unchanged stick and installed Home Assistant OS on a disk. With three disks, it installed on
+  the NVMe disk (from a test image made with the `.deb` copy of the installer). Extra cases, each
+  on its own: a disk of 16 GB is shown and cannot be chosen; with Secure Boot on the start is
+  refused ("Access Denied"); with the old start mode the screen freezes; without a network card
+  the install works, and Home Assistant then waits.
+
+Only read, never run: the settings for Dell, HP and Lenovo, from the makers' manuals; the Mac
+build of Home Assistant Installer, its release file only; the places Home Assistant Installer
+connects to, from its source and from one list of open connections.
 
 What was tried:
 
@@ -329,6 +380,23 @@ What was tried:
 
 What was not tested:
 
+- Never a real USB stick, never a real mini PC, and never a real person going through the mini PC
+  way.
+- Never from a Mac, for any part of the mini PC way.
+- Never a Windows in another language than English. The texts describe the buttons of Windows'
+  own windows by place as well as by name, but those windows were never seen in another language.
+- The settings guide for Dell, HP and Lenovo is read from the makers' manuals and not seen on the
+  machines.
+- The new texts in the 13 other languages are machine translated and not read by a native
+  speaker. That includes Danish for the new pages.
+- No person has run the 0.7.0-beta.1 files on Windows or on a Mac.
+- The Windows "format this drive?" question after the stick is written was never seen. The advice
+  not to format rests on Home Assistant Installer's own text.
+- SmartScreen on a real browser download, Windows 10, and the answer "No" to the administrator
+  question.
+- A person closing the window normally on each page and starting again. A page saved less than
+  about a second before the program is killed can be lost; the person then returns one page
+  earlier.
 - On a Mac with the final files: "Open Anyway" after the "could not verify" question; the
   sign-in inside the program's own window; the Local Network question. All three were done on
   2026-11-26 with an earlier 0.6.2 build. Never tried on a Mac: the Control level; saying "Don't
@@ -344,7 +412,7 @@ What was not tested:
 - A computer whose own language is not English.
 - Any other real hardware than the one Mac and the one Raspberry Pi above.
 
-Known faults in 0.6.3:
+Known faults in 0.7.0-beta.1:
 
 - On Windows the right mouse button shows no menu in the window. Paste with Ctrl+V.
 - A typed address of a Home Assistant that is still preparing its first start gets the message
@@ -355,6 +423,16 @@ Known faults in 0.6.3:
   `source ~/.profile`, which the house rules tell the assistant to run first. A person never
   needs it.
 - After "Undo everything" the last page still says "Your assistant keeps its connection".
+- Mini PC way, Home Assistant Installer 1.0.0-beta.1 (a beta from the Open Home Foundation): the
+  Linux AppImage makes a stick that does not start. Take the `.deb` package. The Windows file is
+  not signed, so Windows shows SmartScreen and an administrator question with "unknown
+  publisher". After that question its window opens behind other windows. On its last screen
+  "Restart" is preselected, so Enter with the stick still in starts the installer again. Take the
+  stick out first. It asks every Home Assistant on your network whether its first-time set-up is
+  done.
+- Mini PC way, in the program: on Linux the download button opens the releases page, not the
+  file. The place in the way is kept as a page number, so a later version with other pages could
+  put a returning person on another page. There is no picture of a mini PC's start list.
 
 Not in this version: pushing the Home Assistant configuration to git, signed binaries. The program
 never installs an assistant itself: it links to each maker's download page.
@@ -482,3 +560,7 @@ starts a throwaway Home Assistant in Docker, is not part of the zip.
 ## Licence
 
 MIT. The licence text is the file `LICENSE` in the `source` folder.
+
+Two parts have their own licence, in `third_party/`: the vendored `go-webview2` (its `LICENSE`
+beside it), and seven screenshots of Home Assistant Installer shown on the mini PC pages
+(Apache License 2.0; `third_party/home-assistant-installer/` names them and says what was changed).
