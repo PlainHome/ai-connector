@@ -287,6 +287,8 @@ What changed in 0.6.3 (2026-12-02):
   OneDrive as recommended (all fourteen languages).
 - The assistant's house rules have a new rule 14: try what you made, and never be the only judge
   of your own work (English and Danish).
+- The house rules now name zsh next to bash for loading the profile, so that the shortcut `ha_ssh`
+  is found by an assistant on a Mac too.
 
 What was tried with 0.6.3 (2026-12-02): the automatic tests, the end-to-end run against a throwaway
 Home Assistant in a container, and the Check page against a throwaway Home Assistant 2026.9.4 (it
