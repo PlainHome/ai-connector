@@ -58,7 +58,7 @@
   "engine.stage.done_unencrypted": "Kopia bezpieczeństwa jest gotowa. Jest zapisana w Twoim Home Assistant i nie jest zaszyfrowana, bo nie ustawiono jeszcze klucza szyfrowania.",
   "engine.stage.done_automatic": "Kopia bezpieczeństwa jest gotowa. Została wykonana według Twoich własnych ustawień automatycznych kopii zapasowych, razem z ich kluczem szyfrowania i miejscami przechowywania.",
   "problem.not_admin": "Zalogowano Cię na konto, które nie jest administratorem. Wróć do kroku „Zaloguj się” i zaloguj się na konto administratora. Zwykle jest to konto utworzone jako pierwsze. Jeśli Home Assistant loguje Cię sam, najpierw wyloguj się tam (Twoja nazwa w lewym dolnym rogu).",
-  "problem.version_too_old": "Twój Home Assistant jest za stary dla tego programu. Zaktualizuj go do wersji 2026.2 lub nowszej, a potem zacznij od nowa.",
+  "problem.version_too_old": "Twój Home Assistant jest za stary dla tego programu. Zaktualizuj go do wersji 2026.10 lub nowszej, a potem zacznij od nowa.",
   "problem.container_limited": "Twój Home Assistant działa jako Home Assistant Container. Dostajesz połączenie z asystentem i kopie zapasowe. Aby asystent mógł też edytować pliki ustawień Twojego Home Assistanta, potrzebny jest Home Assistant OS.",
   "problem.core_limited": "Twój Home Assistant działa jako Home Assistant Core. Dostajesz połączenie z asystentem i kopie zapasowe. Aby asystent mógł też edytować pliki ustawień Twojego Home Assistanta, potrzebny jest Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant nie powiedział, jak jest zainstalowany. Możesz kontynuować. Niektóre późniejsze opcje mogą nie być oferowane.",

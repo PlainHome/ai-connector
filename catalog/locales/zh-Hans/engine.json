@@ -58,7 +58,7 @@
   "engine.stage.done_unencrypted": "安全备份已完成。它保存在您的 Home Assistant 上，没有加密，因为还没有设置加密密钥。",
   "engine.stage.done_automatic": "安全备份已完成。它是按照您自己的自动备份设置创建的，包括其中的加密密钥和保存位置。",
   "problem.not_admin": "您登录所用的账户不是管理员。请回到“登录”步骤，用管理员账户登录。通常就是您最先创建的那个账户。如果 Home Assistant 自动让您登录，请先在那里退出登录（左下角您的名字）。",
-  "problem.version_too_old": "您的 Home Assistant 对本程序来说太旧了。请把它更新到 2026.2 或更新的版本，然后重新开始。",
+  "problem.version_too_old": "您的 Home Assistant 对本程序来说太旧了。请把它更新到 2026.10 或更新的版本，然后重新开始。",
   "problem.container_limited": "您的 Home Assistant 以 Home Assistant Container 的方式运行。您可以使用与助手的连接和备份。要让助手同时编辑您的 Home Assistant 设置文件，需要 Home Assistant OS。",
   "problem.core_limited": "您的 Home Assistant 以 Home Assistant Core 的方式运行。您可以使用与助手的连接和备份。要让助手同时编辑您的 Home Assistant 设置文件，需要 Home Assistant OS。",
   "problem.install_type_unknown": "Home Assistant 没有说明它是如何安装的。您可以继续。之后的某些选项可能不会提供。",

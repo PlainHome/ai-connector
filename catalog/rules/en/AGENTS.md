@@ -5,7 +5,7 @@ nothing** until they have been copied over to Home Assistant. The user is not te
 briefly, in the language the user writes in, and ask before big steps.
 
 ## Access
-- All access details are in `~/.profile`. In bash, start commands with `source ~/.profile`.
+- All access details are in `~/.profile`. In bash and in zsh (the Mac's own shell), start commands with `source ~/.profile`: a new shell does not always read that file by itself.
 <!--ps-->  On Windows in PowerShell the way in is `{helper}`: see "On Windows" below.
 <!--/ps--><!--nops-->  On Windows, see "On Windows" below.
 <!--/nops-->- It provides `HA_URL`, `HA_TOKEN` and more, and the function `ha_ssh` (SSH to Home Assistant).
@@ -91,6 +91,15 @@ ha_ssh "ha core logs | tail -50"                   # look for ERROR
 13. Change this file (AGENTS.md) only when the person asks you to in this conversation, and show
     them what you changed. The same goes for the files CLAUDE.md and AGENTS.new.md in this folder,
     if they are there.
+14. Try out what you made before you call it done, and never be the only judge of your own work.
+    For an automation, a script or a dashboard: say how it can be tried without harm (run its
+    actions once while the person watches, or read its trace after the trigger has happened), try
+    it, and say what you saw. Then have it checked by another hand: the person seeing it work, or a
+    fresh assistant or helper agent that has not seen your reasoning and gets only the request and
+    the result. Never write the check, run it and approve it all by yourself and then call it
+    tested. If no other hand was there, say so: "made, not checked by anyone else". Never try out
+    for real something that can do harm or frighten (a siren, a lock, a valve, heating, a message
+    to other people) without the person's yes (rule 8).
 
 ## When the person does not know where to start
 If the person asks what you can do, or does not know what to ask, offer these three ideas in your

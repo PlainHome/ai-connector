@@ -57,7 +57,7 @@
   "engine.stage.done_unencrypted": "De veiligheidsback-up is klaar. Hij staat op je Home Assistant en is niet versleuteld, omdat er nog geen encryptiesleutel was ingesteld.",
   "engine.stage.done_automatic": "De veiligheidsback-up is klaar. Hij is gemaakt met je eigen instellingen voor automatische back-ups, inclusief de encryptiesleutel en de opslagplaatsen daarvan.",
   "problem.not_admin": "Je bent aangemeld met een account dat geen beheerder is. Ga terug naar de stap Aanmelden en meld je aan met een beheerdersaccount. Meestal is dat het account dat je als eerste hebt gemaakt. Als Home Assistant je vanzelf aanmeldt, meld je dan eerst daar af (je naam linksonder).",
-  "problem.version_too_old": "Je Home Assistant is te oud voor dit programma. Werk hem bij naar versie 2026.2 of nieuwer en begin dan opnieuw.",
+  "problem.version_too_old": "Je Home Assistant is te oud voor dit programma. Werk hem bij naar versie 2026.10 of nieuwer en begin dan opnieuw.",
   "problem.container_limited": "Je Home Assistant draait als Home Assistant Container. Je krijgt de verbinding met je assistent en de back-ups. Om de assistent ook de instellingenbestanden van je Home Assistant te laten bewerken, is Home Assistant OS nodig.",
   "problem.core_limited": "Je Home Assistant draait als Home Assistant Core. Je krijgt de verbinding met je assistent en de back-ups. Om de assistent ook de instellingenbestanden van je Home Assistant te laten bewerken, is Home Assistant OS nodig.",
   "problem.install_type_unknown": "Home Assistant heeft niet gezegd hoe hij is geïnstalleerd. Je kunt doorgaan. Sommige latere opties worden misschien niet aangeboden.",

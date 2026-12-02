@@ -14,7 +14,8 @@ import (
 )
 
 // Home Assistant floor.
-const minYear, minMonth = 2026, 2
+// The Model Context Protocol Server entry can be limited only from 2026.10.0 (measured 2026-11-29 on 2026.4.4, 2026.6.4, 2026.8.3, 2026.9.4 and 2026.10.0).
+const minYear, minMonth = 2026, 10
 
 // Check reads the facts and decides whether the wizard may go on.
 func (e *Engine) Check(ctx context.Context) (api.CheckResult, error) {

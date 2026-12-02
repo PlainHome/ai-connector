@@ -10,7 +10,7 @@ apps, makes a backup first and asks before each change. No terminal needed.
 
 ## Get it
 
-**Test version 0.6.2.** Pick your computer:
+**Test version 0.6.3.** Pick your computer:
 
 - [Download for Windows](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-windows-amd64.exe)
 - [Download for Mac (Apple chip, M1 or newer)](https://github.com/PlainHome/ai-connector/releases/latest/download/plainhome-ai-connector-macos-arm64.zip)
@@ -263,7 +263,7 @@ level, with "Undo everything" afterwards. The program files are not signed yet.
 <details>
 <summary>What was tried, what was not, and known faults</summary>
 
-**Version 0.6.2, a test build.** The wizard has
+**Version 0.6.3, a test build.** The wizard has
 fourteen languages (English, Danish, German, Dutch, French, Spanish, Italian, Portuguese, Polish,
 Ukrainian, Swedish, Norwegian, Greek, Chinese Simplified). All except English are machine
 translated. Danish has been read by a native speaker; the other twelve have not, and the program
@@ -277,6 +277,21 @@ for a helper" writes a text file for someone who helps you. Both access levels a
 and change the configuration over SSH; Home Assistant OS only). An optional first step helps
 someone without Home Assistant put Home Assistant OS on an SD card for a Raspberry Pi, by opening
 Raspberry Pi Imager.
+
+What changed in 0.6.3 (2026-12-02):
+
+- The lowest Home Assistant version accepted is now 2026.10 (it was 2026.2). With an older one the
+  Check page stops with a message and a link to Home Assistant's updates, instead of failing later
+  on the Connect page. This fixes the first known fault of 0.6.2.
+- The Backups page names Google Drive as the long way, with the "Publish app" warning, and marks
+  OneDrive as recommended (all fourteen languages).
+- The assistant's house rules have a new rule 14: try what you made, and never be the only judge
+  of your own work (English and Danish).
+
+What was tried with 0.6.3 (2026-12-02): the automatic tests, the end-to-end run against a throwaway
+Home Assistant in a container, and the Check page against a throwaway Home Assistant 2026.9.4 (it
+stops there with the message and the link) and 2026.11.3 (it passes). No person has run the 0.6.3
+files on Windows or on a Mac; the records below are with 0.6.2 files.
 
 What was tried:
 
@@ -327,12 +342,8 @@ What was not tested:
 - A computer whose own language is not English.
 - Any other real hardware than the one Mac and the one Raspberry Pi above.
 
-Known faults in 0.6.2:
+Known faults in 0.6.3:
 
-- It needs Home Assistant 2026.10 or newer, but 0.6.2 lets an older one through its check and
-  then fails on the Connect page with "cannot reach Home Assistant yet". What it had started is
-  removed again; the safety backup stays. Update Home Assistant first (Settings, System, Updates), then run the program again.
-  Seen by a tester on 2026.4.4; after the update it worked.
 - On Windows the right mouse button shows no menu in the window. Paste with Ctrl+V.
 - A typed address of a Home Assistant that is still preparing its first start gets the message
   "it is not Home Assistant". Wait until Home Assistant is ready and try again.

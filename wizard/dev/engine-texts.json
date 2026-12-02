@@ -26,7 +26,7 @@
   "engine.backup_failed": "Home Assistant could not finish the backup.",
   "engine.undo_skipped_changed": "Skipped, because it was changed after this program made it.",
   "problem.not_admin": "The account you signed in with is not an administrator. Sign in with an administrator account, or make this account an administrator.",
-  "problem.version_too_old": "This Home Assistant is version {version}. Version 2026.2 or newer is needed. Update Home Assistant first.",
+  "problem.version_too_old": "This Home Assistant is version {version}. Version 2026.10 or newer is needed. Update Home Assistant first.",
   "problem.container_limited": "This Home Assistant runs as a container. The program can connect your assistant and make the backup, but cannot install apps.",
   "engine.change.ssh_key": "Make a key for logging in to Home Assistant, in {path} on this computer.",
   "engine.change.ssh_app": "Install and start Home Assistant's SSH app (a way to log in to Home Assistant from another computer), and let the new key in.",

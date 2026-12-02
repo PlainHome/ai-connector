@@ -224,7 +224,7 @@ func TestProblems(t *testing.T) {
 		{"fine", api.Facts{Version: "2026.11.2", InstallationType: "Home Assistant OS", IsAdmin: true}, nil, false},
 		{"not admin", api.Facts{Version: "2026.11.2", InstallationType: "Home Assistant OS"}, []string{"not_admin"}, true},
 		{"old", api.Facts{Version: "2026.1.3", InstallationType: "Home Assistant OS", IsAdmin: true}, []string{"version_too_old"}, true},
-		{"floor", api.Facts{Version: "2026.2.0", InstallationType: "Home Assistant OS", IsAdmin: true}, nil, false},
+		{"floor", api.Facts{Version: "2026.10.0", InstallationType: "Home Assistant OS", IsAdmin: true}, nil, false},
 		{"container", api.Facts{Version: "2026.11.2", InstallationType: "Home Assistant Container", IsAdmin: true}, []string{"container_limited"}, false},
 		{"unknown type", api.Facts{Version: "2026.11.2", IsAdmin: true}, []string{"install_type_unknown"}, false},
 	}

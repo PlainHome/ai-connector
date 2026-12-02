@@ -58,7 +58,7 @@
   "engine.stage.done_unencrypted": "The safety backup is ready. It is stored on your Home Assistant and is not encrypted, because no encryption key was set up yet.",
   "engine.stage.done_automatic": "The safety backup is ready. It was made with your own automatic backup settings, including their encryption key and storage places.",
   "problem.not_admin": "You are signed in with an account that is not an administrator. Go back to the Sign in step and sign in with an administrator account. Usually that is the account you created first. If Home Assistant signs you in by itself, sign out there first (your name at the bottom left).",
-  "problem.version_too_old": "Your Home Assistant is too old for this program. Update it to version 2026.2 or newer, then start again.",
+  "problem.version_too_old": "Your Home Assistant is too old for this program. Update it to version 2026.10 or newer, then start again.",
   "problem.container_limited": "Your Home Assistant runs as Home Assistant Container. You get the connection to your assistant and the backups. Letting the assistant also edit your Home Assistant settings files needs Home Assistant OS.",
   "problem.core_limited": "Your Home Assistant runs as Home Assistant Core. You get the connection to your assistant and the backups. Letting the assistant also edit your Home Assistant settings files needs Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant did not say how it is installed. You can continue. Some later options may not be offered.",

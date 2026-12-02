@@ -57,7 +57,7 @@
   "engine.stage.done_unencrypted": "La copia de seguridad previa está lista. Se guarda en tu Home Assistant y no está cifrada, porque todavía no se había creado una clave de cifrado.",
   "engine.stage.done_automatic": "La copia de seguridad previa está lista. Se hizo con tu propia configuración de copias de seguridad automáticas, incluidas su clave de cifrado y sus lugares de almacenamiento.",
   "problem.not_admin": "Has iniciado sesión con una cuenta que no tiene permisos de administrador. Vuelve al paso «Iniciar sesión» e inicia sesión con una cuenta con permisos de administrador. Normalmente es la cuenta que creaste primero. Si Home Assistant inicia tu sesión por sí mismo, cierra primero la sesión allí (tu nombre, abajo a la izquierda).",
-  "problem.version_too_old": "Tu Home Assistant es demasiado antiguo para este programa. Actualízalo a la versión 2026.2 o posterior y empieza de nuevo.",
+  "problem.version_too_old": "Tu Home Assistant es demasiado antiguo para este programa. Actualízalo a la versión 2026.10 o posterior y empieza de nuevo.",
   "problem.container_limited": "Tu Home Assistant funciona como Home Assistant Container. Obtienes la conexión con tu asistente y las copias de seguridad. Dejar que el asistente también edite los archivos de configuración de tu Home Assistant necesita Home Assistant OS.",
   "problem.core_limited": "Tu Home Assistant funciona como Home Assistant Core. Obtienes la conexión con tu asistente y las copias de seguridad. Dejar que el asistente también edite los archivos de configuración de tu Home Assistant necesita Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant no dijo cómo está instalado. Puedes continuar. Puede que algunas opciones posteriores no se ofrezcan.",

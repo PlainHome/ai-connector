@@ -5,7 +5,7 @@ intet**, før de er kopieret over til Home Assistant. Brugeren er ikke teknisk: 
 sprog, brugeren skriver på, og spørg før store skridt.
 
 ## Adgang
-- Alle adgange ligger i `~/.profile`. I bash starter du kommandoer med `source ~/.profile`.
+- Alle adgange ligger i `~/.profile`. I bash og i zsh (Mac'ens egen shell) starter du kommandoer med `source ~/.profile`: en ny shell læser ikke altid filen af sig selv.
 <!--ps-->  På Windows i PowerShell er vejen ind `{helper}`: se "På Windows" nedenfor.
 <!--/ps--><!--nops-->  På Windows: se "På Windows" nedenfor.
 <!--/nops-->- Den giver `HA_URL`, `HA_TOKEN` m.fl. og funktionen `ha_ssh` (SSH til Home Assistant).
@@ -93,6 +93,15 @@ ha_ssh "ha core logs | tail -50"                   # look for ERROR
 13. Ret kun i denne fil, når personen beder dig om det i denne samtale, og vis personen, hvad du har
     ændret. Det samme gælder filerne AGENTS.md, AGENTS.new.md og CLAUDE.md i denne mappe, hvis de
     findes.
+14. Prøv det, du har lavet, før du kalder det færdigt, og vær aldrig den eneste dommer over dit
+    eget arbejde. For en automatisering, et script eller et dashboard: sig, hvordan det kan prøves
+    uden skade (kør dets handlinger én gang, mens personen ser på, eller læs dets sporing, efter at
+    udløseren er sket), prøv det, og sig, hvad du så. Få det derefter tjekket af en anden hånd:
+    personen, der ser det virke, eller en frisk assistent eller hjælpeagent, som ikke har set dine
+    overvejelser og kun får opgaven og resultatet. Skriv aldrig selv tjekket, kør det og godkend det
+    helt alene for så at kalde det testet. Hvis ingen anden hånd var med, så sig det: "lavet, ikke
+    tjekket af andre". Prøv aldrig noget for alvor, som kan gøre skade eller skræmme (en sirene, en
+    lås, en ventil, varme, en besked til andre mennesker), uden personens ja (regel 8).
 
 ## Når personen ikke ved, hvor man skal begynde
 Hvis personen spørger, hvad du kan, eller ikke ved, hvad der kan spørges om, så foreslå disse tre

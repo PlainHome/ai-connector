@@ -57,7 +57,7 @@
   "engine.stage.done_unencrypted": "Das Sicherheits-Backup ist fertig. Es ist in deinem Home Assistant gespeichert und nicht verschlüsselt, weil noch kein Verschlüsselungscode eingerichtet war.",
   "engine.stage.done_automatic": "Das Sicherheits-Backup ist fertig. Es wurde mit deinen eigenen Einstellungen für automatische Backups gemacht, einschließlich ihres Verschlüsselungscodes und ihrer Speicherorte.",
   "problem.not_admin": "Du bist mit einem Konto angemeldet, das kein Administrator ist. Gehe zurück zum Schritt „Anmelden“ und melde dich mit einem Administratorkonto an. Meistens ist das das Konto, das du zuerst angelegt hast. Wenn Home Assistant dich von selbst anmeldet, melde dich dort zuerst ab (dein Name unten links).",
-  "problem.version_too_old": "Dein Home Assistant ist zu alt für dieses Programm. Aktualisiere ihn auf Version 2026.2 oder neuer und fang dann noch einmal an.",
+  "problem.version_too_old": "Dein Home Assistant ist zu alt für dieses Programm. Aktualisiere ihn auf Version 2026.10 oder neuer und fang dann noch einmal an.",
   "problem.container_limited": "Dein Home Assistant läuft als Home Assistant Container. Du bekommst die Verbindung zu deinem Assistenten und die Backups. Damit der Assistent auch die Einstellungsdateien deines Home Assistant ändern kann, braucht es Home Assistant OS.",
   "problem.core_limited": "Dein Home Assistant läuft als Home Assistant Core. Du bekommst die Verbindung zu deinem Assistenten und die Backups. Damit der Assistent auch die Einstellungsdateien deines Home Assistant ändern kann, braucht es Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant hat nicht gesagt, wie er installiert ist. Du kannst weitermachen. Einige spätere Optionen werden vielleicht nicht angeboten.",

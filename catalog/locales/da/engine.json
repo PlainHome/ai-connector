@@ -57,7 +57,7 @@
   "engine.stage.done_unencrypted": "Sikkerhedskopien er klar. Den ligger på din Home Assistant og er ikke krypteret, fordi der endnu ikke er sat en krypteringsnøgle op.",
   "engine.stage.done_automatic": "Sikkerhedskopien er klar. Den blev lavet med dine egne indstillinger for automatiske sikkerhedskopier, inklusive deres krypteringsnøgle og opbevaringssteder.",
   "problem.not_admin": "Du er logget ind med en konto, der ikke er administrator. Gå tilbage til trinnet Log ind, og log ind med en administratorkonto. Det er som regel den konto, du oprettede først. Hvis Home Assistant logger dig ind af sig selv, så log ud dér først (dit navn nederst til venstre).",
-  "problem.version_too_old": "Din Home Assistant er for gammel til dette program. Opdater den til version 2026.2 eller nyere, og start så forfra.",
+  "problem.version_too_old": "Din Home Assistant er for gammel til dette program. Opdater den til version 2026.10 eller nyere, og start så forfra.",
   "problem.container_limited": "Din Home Assistant kører som Home Assistant Container. Du får forbindelsen til din assistent og sikkerhedskopierne. Hvis assistenten også skal kunne redigere dine indstillingsfiler i Home Assistant, kræver det Home Assistant OS.",
   "problem.core_limited": "Din Home Assistant kører som Home Assistant Core. Du får forbindelsen til din assistent og sikkerhedskopierne. Hvis assistenten også skal kunne redigere dine indstillingsfiler i Home Assistant, kræver det Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant sagde ikke, hvordan den er installeret. Du kan fortsætte. Nogle senere valg bliver måske ikke tilbudt.",

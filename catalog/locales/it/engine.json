@@ -57,7 +57,7 @@
   "engine.stage.done_unencrypted": "Il backup di sicurezza è pronto. È archiviato nel tuo Home Assistant e non è crittografato, perché non era ancora stata impostata una chiave di crittografia.",
   "engine.stage.done_automatic": "Il backup di sicurezza è pronto. È stato creato con le tue impostazioni di backup automatico, compresi la loro chiave di crittografia e i luoghi di archiviazione.",
   "problem.not_admin": "Hai eseguito l'accesso con un account che non è amministratore. Torna al passaggio Accedi e accedi con un account amministratore. Di solito è l'account che hai creato per primo. Se Home Assistant ti fa accedere automaticamente, disconnettiti prima da lì (il tuo nome in basso a sinistra).",
-  "problem.version_too_old": "Il tuo Home Assistant è troppo vecchio per questo programma. Aggiornalo alla versione 2026.2 o successiva, poi ricomincia.",
+  "problem.version_too_old": "Il tuo Home Assistant è troppo vecchio per questo programma. Aggiornalo alla versione 2026.10 o successiva, poi ricomincia.",
   "problem.container_limited": "Il tuo Home Assistant funziona come Home Assistant Container. Hai la connessione al tuo assistente e i backup. Per lasciare che l'assistente modifichi anche i file delle impostazioni di Home Assistant serve Home Assistant OS.",
   "problem.core_limited": "Il tuo Home Assistant funziona come Home Assistant Core. Hai la connessione al tuo assistente e i backup. Per lasciare che l'assistente modifichi anche i file delle impostazioni di Home Assistant serve Home Assistant OS.",
   "problem.install_type_unknown": "Home Assistant non ha detto come è installato. Puoi continuare. Alcune opzioni successive potrebbero non essere offerte.",
