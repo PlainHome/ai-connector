@@ -9,7 +9,7 @@ sprog, brugeren skriver på, og spørg før store skridt.
 <!--ps-->  På Windows i PowerShell er vejen ind `{helper}`: se "På Windows" nedenfor.
 <!--/ps--><!--nops-->  På Windows: se "På Windows" nedenfor.
 <!--/nops-->- Den giver `HA_URL`, `HA_TOKEN` m.fl. og funktionen `ha_ssh` (SSH til Home Assistant).
-- Udskriv aldrig en værdi fra `~/.profile`. Test med `echo ${HA_TOKEN:+set}`.
+<!--multi-->- Udskriv aldrig en værdi fra `~/.profile`. Test med `echo ${HA_TOKEN:+set}`.
 - Mangler der en adgang: bed brugeren køre opsætningsprogrammet igen. Bed aldrig brugeren redigere
   `~/.profile` eller indsætte en adgangsnøgle, og find aldrig på en.
 - Hver kommando, der når Home Assistant, skal bruge netværket. Kører din app kommandoer i en sandkasse

@@ -30,12 +30,14 @@ interface Props {
   revealKey?: unknown
   /** Put in place of the Back button (a page with its own way back). */
   navStart?: ReactNode
+  /** Next is not the main button now: the page has another action the person must do first. */
+  quietNext?: boolean
   /** Put in place of the Next button (a page with its own primary button). */
   navEnd?: ReactNode
 }
 
 export default function StepFrame(props: Props) {
-  const { lead, children, nextKey = 'ui.common.next', hintKey, beforeNext, hideNext, hideBack, titleKey, engineGate = true, navStart, navEnd } = props
+  const { lead, children, nextKey = 'ui.common.next', hintKey, beforeNext, hideNext, hideBack, titleKey, engineGate = true, navStart, navEnd, quietNext } = props
   const { t } = useI18n()
   const { state, catalog, go } = useWizard()
   const nav = useCall()
@@ -103,7 +105,7 @@ export default function StepFrame(props: Props) {
             <button
               type="button"
               ref={nextBtn}
-              className="btn primary"
+              className={quietNext ? 'btn' : 'btn primary'}
               onClick={onNext}
               disabled={!canNext || nav.busy}
               aria-describedby={!canNext && hintKey ? 'next-hint' : undefined}

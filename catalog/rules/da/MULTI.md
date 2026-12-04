@@ -1,0 +1,1 @@
+- Denne computer er forbundet til mere end én Home Assistant. Hver har sin egen hjælper: {others}. Spørg personen, hvilken der menes, når det ikke er klart.

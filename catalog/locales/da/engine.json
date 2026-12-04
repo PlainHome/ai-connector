@@ -72,9 +72,7 @@
   "change.token.done": "Oprettede adgangsnøglen »{name}« til {assistant}.",
   "change.config_file.plan": "Home Assistant-forbindelsen bliver tilføjet til {assistant}s indstillingsfil, {file}. Alt andet i filen bliver, som det er. Afslut {app} helt, før du fortsætter (på Windows menuen Filer, så Afslut; på en Mac appens menu ved siden af æblet, så Afslut, eller Kommando og Q; det er ikke nok at lukke vinduet), ellers kan den fortryde ændringen.",
   "change.config_file.update.plan": "Home Assistant-forbindelsen i {assistant}s indstillingsfil, {file}, får den nye adgangsnøgle. En kopi af den gamle fil bliver gemt først. Afslut {app} helt, før du fortsætter (på Windows menuen Filer, så Afslut; på en Mac appens menu ved siden af æblet, så Afslut, eller Kommando og Q; det er ikke nok at lukke vinduet), ellers kan den fortryde ændringen.",
-  "change.config_file.replace.plan": "Den post for Home Assistant, du allerede har i {assistant}s indstillingsfil, {file}, bliver erstattet. En kopi af den gamle fil bliver gemt ved siden af, og Fortryd vil sætte din forbindelse tilbage. Afslut {app} helt, før du fortsætter (på Windows menuen Filer, så Afslut; på en Mac appens menu ved siden af æblet, så Afslut, eller Kommando og Q; det er ikke nok at lukke vinduet), ellers kan den fortryde ændringen.",
   "change.config_file.done": "Tilføjede Home Assistant til {assistant}s indstillingsfil, {file}.",
-  "change.config_file.replace.done": "Erstattede Home Assistant-forbindelsen i {assistant}s indstillingsfil, {file}. Din gamle forbindelse ligger i {previous_file}.",
   "config.invalid_json": "Assistentens indstillingsfil har en form, programmet ikke kan læse sikkert. Der er ikke ændret noget. Tjek filen, eller tilføj Home Assistant-forbindelsen i hånden.",
   "config.foreign_entry": "Assistentens indstillingsfil har allerede en post for Home Assistant, som dette program ikke har lavet. Bekræft, at den må erstattes. Der er ikke ændret noget.",
   "config.not_writable": "Programmet har ikke lov til at ændre assistentens indstillingsfil. Der er ikke ændret noget. Tjek filens rettigheder.",
@@ -339,5 +337,10 @@
   "engine.report_failed": "Rapporten kunne ikke gemmes. Tjek, at der kan skrives i din mappe Overførsler, og prøv igen.",
   "engine.report_none": "Der er endnu ingen gemt rapport at vise. Gem en først.",
   "engine.report_folder_failed": "Mappen kunne ikke åbnes. Rapporten ligger her: {path}",
-  "engine.copy_running": "Din sikkerhedskopi bliver stadig gemt på denne computer. Vent, til der står, at den er færdig, og tryk så på »Afslut« igen. Hvis du går nu, bliver kopien afbrudt midt i og kan ikke bruges."
+  "engine.copy_running": "Din sikkerhedskopi bliver stadig gemt på denne computer. Vent, til der står, at den er færdig, og tryk så på »Afslut« igen. Hvis du går nu, bliver kopien afbrudt midt i og kan ikke bruges.",
+  "change.config_file.add_beside.done": "Tilføjede en anden forbindelse med navnet {name} til {location}. Din tidligere forbindelse er uændret.",
+  "change.config_file.add_beside.plan": "Din forbindelse, der allerede findes, bliver, som den er. En anden bliver tilføjet til {file} med navnet {name} til {location} på {address}. Afslut {app} helt, før du fortsætter (på Windows menuen Filer, så Afslut eller Exit; på en Mac appens menu ved siden af æblet, så Afslut, eller Kommando og Q; det er ikke nok at lukke vinduet), ellers kan appen fortryde ændringen.",
+  "change.config_file.add_beside_noloc.done": "Tilføjede en anden forbindelse med navnet {name}. Din tidligere forbindelse er uændret.",
+  "change.config_file.add_beside_noloc.plan": "Din forbindelse, der allerede findes, bliver, som den er. En anden bliver tilføjet til {file} med navnet {name} på {address}. Afslut {app} helt, før du fortsætter (på Windows menuen Filer, så Afslut eller Exit; på en Mac appens menu ved siden af æblet, så Afslut, eller Kommando og Q; det er ikke nok at lukke vinduet), ellers kan appen fortryde ændringen.",
+  "engine.note.copy_kept_edited": "Den del, som programmet tilføjede til {file}, blev fjernet. Filen er ændret siden, så den kopi, programmet lavede før, er bevaret, som den er: {kept_copy}. Sammenlign de to, og slet kopien, når du ikke har brug for den."
 }

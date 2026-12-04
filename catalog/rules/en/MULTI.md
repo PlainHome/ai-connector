@@ -1,0 +1,1 @@
+- This computer is connected to more than one Home Assistant. Each has its own helper: {others}. Ask the person which one they mean when it is not clear.

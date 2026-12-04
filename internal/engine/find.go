@@ -24,9 +24,16 @@ import (
 // when discovery is off (Options.Discover nil). A failed network search with
 // nothing from the names is an error, as before.
 func (e *Engine) Discover(ctx context.Context) (api.DiscoverResponse, error) {
-	out := api.DiscoverResponse{Instances: []api.Instance{}}
+	out, _, err := e.discover(ctx)
+	return out, err
+}
+
+// discover is Discover that also says whether the network search failed while
+// the standard names still gave something: the list is then partial.
+func (e *Engine) discover(ctx context.Context) (out api.DiscoverResponse, partial bool, _ error) {
+	out = api.DiscoverResponse{Instances: []api.Instance{}}
 	if e.opts.Discover == nil {
-		return out, nil
+		return out, false, nil
 	}
 	var named []namedInstance
 	var wg sync.WaitGroup
@@ -42,11 +49,12 @@ func (e *Engine) Discover(ctx context.Context) (api.DiscoverResponse, error) {
 	if err != nil && errors.Is(err, syscall.EHOSTUNREACH) && e.osName() != "darwin" {
 		err = nil // only macOS reads this as "not allowed"; elsewhere it is an empty search, as before
 	}
+	partial = err != nil
 	if err != nil && len(named) == 0 {
 		if m := macLocalNetwork(e.osName(), err); m != nil {
-			return out, m
+			return out, true, m
 		}
-		return out, &Error{Key: keyDiscoverFailed, Status: http.StatusInternalServerError}
+		return out, true, &Error{Key: keyDiscoverFailed, Status: http.StatusInternalServerError}
 	}
 	out.Instances = mergeInstances(e.declaredWhereSafe(ctx, list), named)
 	e.opts.Trail.Detailf("search round: the network search announced %d, the standard names %d, listed %d", len(list), len(named), len(out.Instances))
@@ -55,7 +63,7 @@ func (e *Engine) Discover(ctx context.Context) (api.DiscoverResponse, error) {
 		e.foundKeys[hostPort(in.BaseURL)] = true
 	}
 	e.mu.Unlock()
-	return *out.Normalize(), nil
+	return *out.Normalize(), partial, nil
 }
 
 // connectBound limits the whole port search of Connect.
@@ -179,6 +187,9 @@ func (e *Engine) ConnectFrom(ctx context.Context, raw string, fromFound *bool) (
 		}
 		d.BaseURL = res.BaseURL
 		d.BaseHow = how
+		// a Home Assistant is chosen: the install lists of "already there" and
+		// "seen being set up" have done their work
+		d.InstallSeen, d.InstallSeenOK, d.InstallNew = nil, false, nil
 		setStep(d, api.StepWelcome, api.StatusDone)
 		if fromInstall {
 			setStep(d, api.StepInstall, api.StatusDone) // connected from that page

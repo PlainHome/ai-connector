@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net"
@@ -305,6 +306,19 @@ func failedAt(t *testing.T, res []api.AppliedChange, i int, key string) {
 
 // ---------------------------------------------------------------- step 1: refusals
 
+// storePlainSuffix records a stored suffix "" for this Home Assistant with no
+// journal entry behind it (what a plan alone used to leave). The stored suffix
+// is re-checked: a foreign item under the plain names leads to a new suffix,
+// never to a refusal and never to an overwrite (design 5.18 rules 1-2).
+func storePlainSuffix(fr *fullRig) {
+	_ = fr.e.store.Update(func(d *state.Data) {
+		if d.Suffixes == nil {
+			d.Suffixes = map[string]string{}
+		}
+		d.Suffixes[testBase] = ""
+	})
+}
+
 func TestFullRefusalsChangeNothing(t *testing.T) {
 	ctx := context.Background()
 	cases := []struct {
@@ -328,22 +342,9 @@ func TestFullRefusalsChangeNothing(t *testing.T) {
 		{"not confirmed", func(*fullRig) {}, func() api.ConnectRequest { q := fullReq(); q.ConfirmFull = false; return q }, keyFullNotConfirmed},
 		{"unknown level", func(*fullRig) {}, func() api.ConnectRequest { q := fullReq(); q.Level = "root"; return q }, keyBadInput},
 		{"app not in the store", func(fr *fullRig) { fr.f.app.inStore = false }, func() api.ConnectRequest { return fullReq() }, keySSHAppNotInStore},
-		{"both key names taken", func(fr *fullRig) {
-			_ = os.MkdirAll(fr.sshDir(), 0o700)
-			_ = os.WriteFile(filepath.Join(fr.sshDir(), "ha"), []byte("someone's\n"), 0o600)
-			_ = os.WriteFile(filepath.Join(fr.sshDir(), "plainhome-ai-connector.pub"), []byte("other\n"), 0o644)
-		}, func() api.ConnectRequest { return fullReq() }, keySSHKeyInTheWay},
 		{"damaged profile block", func(fr *fullRig) {
 			_ = os.WriteFile(fr.profilePath(), []byte("export A=1\n# >>> plainhome-ai-connector (managed)\nexport HA_TOKEN=\"x\"\n"), 0o644)
 		}, func() api.ConnectRequest { return fullReq() }, keyProfileDamaged},
-		{"profile block nobody journalled and not of the program's shape", func(fr *fullRig) {
-			b, err := full.ProfileBlock(full.ProfileVars{Host: "h", URL: "http://h:8123", Token: "abc", KeyPath: "$HOME/.ssh/ha", KnownHostsPath: "$HOME/.ssh/ha_known_hosts", User: "root", Port: 22})
-			if err != nil {
-				t.Fatal(err)
-			}
-			b = strings.Replace(b, "export HA_URL", "touch /tmp/x\nexport HA_URL", 1) // not the shape the program writes
-			_ = os.WriteFile(fr.profilePath(), []byte(b), 0o600)
-		}, func() api.ConnectRequest { return fullReq() }, keyProfileForeign},
 		{"profile is a link", func(fr *fullRig) {
 			_ = os.WriteFile(filepath.Join(fr.home, "real-profile"), []byte("x\n"), 0o600)
 			_ = os.Symlink(filepath.Join(fr.home, "real-profile"), fr.profilePath())
@@ -372,6 +373,61 @@ func TestFullRefusalsChangeNothing(t *testing.T) {
 				t.Errorf("%d SSH commands", n)
 			}
 		})
+	}
+}
+
+// A foreign item under the plain names is never a refusal and never overwritten:
+// the run moves to its own suffix. This holds for a stored suffix "" that has no
+// live journal entry behind it too (it is re-checked, design 5.18 rules 1-2).
+func TestFullTakenPlainNamesLeadToANewSuffix(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name  string
+		setup func(t *testing.T, fr *fullRig) (watch []string)
+	}{
+		{"both key names taken", func(t *testing.T, fr *fullRig) []string {
+			ha, pc := filepath.Join(fr.sshDir(), "ha"), filepath.Join(fr.sshDir(), "plainhome-ai-connector.pub")
+			_ = os.MkdirAll(fr.sshDir(), 0o700)
+			_ = os.WriteFile(ha, []byte("someone's\n"), 0o600)
+			_ = os.WriteFile(pc, []byte("other\n"), 0o644)
+			return []string{ha, pc}
+		}},
+		{"profile block nobody journalled and not of the program's shape", func(t *testing.T, fr *fullRig) []string {
+			b, err := full.ProfileBlock(full.ProfileVars{Host: "h", URL: "http://h:8123", Token: "abc", KeyPath: "$HOME/.ssh/ha", KnownHostsPath: "$HOME/.ssh/ha_known_hosts", User: "root", Port: 22})
+			if err != nil {
+				t.Fatal(err)
+			}
+			b = strings.Replace(b, "export HA_URL", "touch /tmp/x\nexport HA_URL", 1)
+			_ = os.WriteFile(fr.profilePath(), []byte(b), 0o600)
+			return []string{fr.profilePath()}
+		}},
+	}
+	for _, c := range cases {
+		for _, stored := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/stored_plain=%v", c.name, stored), func(t *testing.T) {
+				fr := newFullRig(t)
+				watch := c.setup(t, fr)
+				orig := map[string][]byte{}
+				for _, p := range watch {
+					orig[p], _ = os.ReadFile(p)
+				}
+				if stored {
+					storePlainSuffix(fr)
+				}
+				if _, err := fr.e.ConnectPlan(ctx, fullReq()); err != nil {
+					t.Fatalf("plan refuses (%q) instead of choosing a new suffix", keyOf(err))
+				}
+				mustApplyOK(t, fr, fullReq())
+				for _, p := range watch {
+					if got, _ := os.ReadFile(p); !bytes.HasPrefix(got, orig[p]) {
+						t.Errorf("foreign %s changed", filepath.Base(p))
+					}
+				}
+				if s, ok := fr.e.store.Get().Suffixes[testBase]; !ok || s == "" {
+					t.Errorf("stored suffix %q, want a new one", s)
+				}
+			})
+		}
 	}
 }
 
@@ -453,8 +509,18 @@ func TestFullPlanVariants(t *testing.T) {
 		_ = os.MkdirAll(fr.workdir(), 0o700)
 		_ = os.WriteFile(filepath.Join(fr.workdir(), "notes.txt"), []byte("mine\n"), 0o600)
 		rows := fullRows(must(fr.e.ConnectPlan(ctx, fullReq())).Changes)
-		if w := rows[len(rows)-1]; w.Kind != api.ChangeWorkdir || w.Text != "change.workdir.in_use.plan" || w.Params["folder"] != fr.workdir() {
+		// a folder that is not ours: the run goes on under its own folder (location "Home" = number)
+		if w := rows[len(rows)-1]; w.Kind != api.ChangeWorkdir || w.Params["folder"] != filepath.Join(fr.home, "ha-config-2") {
 			t.Fatalf("workdir row %+v", w)
+		}
+		// a stored "" with no journal behind it is re-checked: the foreign folder is still not ours
+		storePlainSuffix(fr)
+		rows = fullRows(must(fr.e.ConnectPlan(ctx, fullReq())).Changes)
+		if w := rows[len(rows)-1]; w.Kind != api.ChangeWorkdir || w.Params["folder"] != filepath.Join(fr.home, "ha-config-2") {
+			t.Fatalf("workdir row with a stored plain suffix %+v", w)
+		}
+		if b, _ := os.ReadFile(filepath.Join(fr.workdir(), "notes.txt")); string(b) != "mine\n" {
+			t.Fatal("the foreign folder was touched")
 		}
 	})
 	t.Run("ha taken by another key", func(t *testing.T) {
@@ -462,8 +528,13 @@ func TestFullPlanVariants(t *testing.T) {
 		_ = os.MkdirAll(fr.sshDir(), 0o700)
 		_ = os.WriteFile(filepath.Join(fr.sshDir(), "ha"), []byte("someone's\n"), 0o600)
 		rows := fullRows(must(fr.e.ConnectPlan(ctx, fullReq())).Changes)
-		if rows[0].Params["file"] != filepath.Join(fr.sshDir(), "plainhome-ai-connector") {
+		if rows[0].Params["file"] != filepath.Join(fr.sshDir(), "ha-2") { // location "Home" = number
 			t.Fatalf("key row %+v", rows[0])
+		}
+		storePlainSuffix(fr)
+		rows = fullRows(must(fr.e.ConnectPlan(ctx, fullReq())).Changes)
+		if rows[0].Params["file"] != filepath.Join(fr.sshDir(), "ha-2") { // re-checked: the plain key is still someone else's
+			t.Fatalf("key row with a stored plain suffix %+v", rows[0])
 		}
 	})
 	t.Run("profile exists", func(t *testing.T) {
@@ -1077,8 +1148,27 @@ func TestFullUndoOtherHost(t *testing.T) {
 	if !fr.f.appSnapshot().installed || appJ.Undone {
 		t.Error("the app of another Home Assistant was touched")
 	}
-	if !fileGone(filepath.Join(fr.sshDir(), "ha")) {
-		t.Error("key files not undone")
+	// the files of the other Home Assistant are left too, and reported as other-host
+	if fileGone(filepath.Join(fr.sshDir(), "ha")) || fileGone(filepath.Join(fr.sshDir(), "ha.pub")) || fileGone(fr.profilePath()) {
+		t.Error("the other Home Assistant's key or profile block was removed")
+	}
+	for _, k := range []string{kindSSHKey, kindProfile} {
+		j := entriesOf(fr.rig, k)[0]
+		if j.Undone {
+			t.Errorf("%s entry of another Home Assistant marked undone", k)
+		}
+		var seen bool
+		for _, r := range out.Results {
+			if r.ID == j.ID {
+				seen = true
+				if r.Error != keyUndoOtherHost {
+					t.Errorf("%s: %+v", k, r)
+				}
+			}
+		}
+		if !seen {
+			t.Errorf("%s entry not in the results", k)
+		}
 	}
 }
 
@@ -1330,16 +1420,26 @@ func (r *rig) toConnectAt(addr string, f *fakeHA) {
 	must(r.e.Goto(api.StepConnect))
 }
 
-// item 3: the working folder holds the configuration of another Home Assistant.
+// item 3: a second Home Assistant gets its own folder, ha-config-<suffix>. The
+// other_host row stays reachable only when the plain suffix "" is stored for
+// the second one and our folder belongs to the first.
 func TestFullWorkdirOfAnotherHA(t *testing.T) {
 	fr := newFullRig(t)
 	must(fr.apply(fullReq()))
 	b := newFakeHAOS()
-	b.base = "http://192.168.1.21:8123"
-	fr.toConnectAt("192.168.1.21", b)
+	b.base = "http://192.0.2.21:8123"
+	fr.toConnectAt("192.0.2.21", b)
 	rows := fullRows(must(fr.e.ConnectPlan(context.Background(), fullReq())).Changes)
 	w := rows[len(rows)-1]
-	if w.Kind != api.ChangeWorkdir || w.Text != "change.workdir.other_host.plan" || w.Params["address"] != testBase || w.Params["folder"] != fr.workdir() {
+	if w.Kind != api.ChangeWorkdir || w.Text == "change.workdir.other_host.plan" || w.Params["folder"] != filepath.Join(fr.home, "ha-config-2") {
+		t.Fatalf("workdir row %+v", w)
+	}
+	// a forced plain suffix for the second Home Assistant (no journal behind it) is re-checked:
+	// the plain folder is the first one's, so the second still gets its own folder
+	must(struct{}{}, fr.e.store.Update(func(d *state.Data) { d.Suffixes["http://192.0.2.21:8123"] = "" }))
+	rows = fullRows(must(fr.e.ConnectPlan(context.Background(), fullReq())).Changes)
+	w = rows[len(rows)-1]
+	if w.Kind != api.ChangeWorkdir || w.Text == "change.workdir.other_host.plan" || w.Params["folder"] == fr.workdir() || w.Params["folder"] != filepath.Join(fr.home, "ha-config-2") {
 		t.Fatalf("workdir row %+v", w)
 	}
 }
@@ -1813,11 +1913,12 @@ func TestFullTokenRemovalRefusedSaysWhereToDeleteIt(t *testing.T) {
 	}
 }
 
-// A block of the program's own shape that the notes do not know is replaced
-// (a dated copy is kept); the rest of the file stays.
+// A block of the program's own shape that the notes do not know, for THIS Home
+// Assistant, is replaced (a dated copy is kept); the rest of the file stays. For
+// another address it is taken: never replaced (see the next test).
 func TestFullProfileBlockOfTheProgramsShapeIsReplaced(t *testing.T) {
 	fr := newFullRig(t)
-	b, err := full.ProfileBlock(full.ProfileVars{Host: "h", URL: "http://h:8123", Token: "abc", KeyPath: "$HOME/.ssh/ha", KnownHostsPath: "$HOME/.ssh/ha_known_hosts", User: "root", Port: 22})
+	b, err := full.ProfileBlock(full.ProfileVars{Host: testAddr, URL: testBase, Token: "abc", KeyPath: "$HOME/.ssh/ha", KnownHostsPath: "$HOME/.ssh/ha_known_hosts", User: "root", Port: 22})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1840,6 +1941,24 @@ func TestFullProfileBlockOfTheProgramsShapeIsReplaced(t *testing.T) {
 	baks, _ := filepath.Glob(fr.profilePath() + ".plainhome-ai-connector-*.bak")
 	if len(baks) != 1 {
 		t.Errorf("copies %v", baks)
+	}
+}
+
+func TestFullUnjournalledOwnShapeBlockOfAnotherAddressIsNeverReplaced(t *testing.T) {
+	fr := newFullRig(t)
+	b, err := full.ProfileBlock(full.ProfileVars{Host: "192.0.2.77", URL: "http://192.0.2.77:8123", Token: "abc", KeyPath: "$HOME/.ssh/ha", KnownHostsPath: "$HOME/.ssh/ha_known_hosts", User: "root", Port: 22})
+	if err != nil {
+		t.Fatal(err)
+	}
+	orig := "export A=1\n" + b + "export B=2\n"
+	_ = os.WriteFile(fr.profilePath(), []byte(orig), 0o600)
+	rows := fullRows(must(fr.e.ConnectPlan(context.Background(), fullReq())).Changes)
+	if i := planRowAt(rows, api.ChangeProfile, ""); i < 0 || strings.Contains(rows[i].Text, "replace_earlier") {
+		t.Fatalf("plan rows %+v", rows)
+	}
+	mustApplyOK(t, fr, fullReq())
+	if got := string(fr.readFile(fr.profilePath())); !strings.HasPrefix(got, orig) || !strings.Contains(got, "192.0.2.77") {
+		t.Errorf("the other address's block changed:\n%s", strings.ReplaceAll(got, "HA_TOKEN", "T"))
 	}
 }
 

@@ -7,8 +7,12 @@ type realFiles struct{}
 
 func (realFiles) All(env assistants.Env) []assistants.Assistant { return assistants.All(env) }
 
-func (realFiles) Inspect(a assistants.Assistant) (entryInfo, error) {
-	info, err := assistants.Inspect(a)
+func (f realFiles) Inspect(a assistants.Assistant) (entryInfo, error) { return f.InspectName(a, "") }
+
+func (realFiles) Names(a assistants.Assistant) ([]string, error) { return assistants.Names(a) }
+
+func (realFiles) InspectName(a assistants.Assistant, name string) (entryInfo, error) {
+	info, err := assistants.InspectNamed(a, name)
 	if err != nil {
 		return entryInfo{}, err
 	}
@@ -22,7 +26,7 @@ func (realFiles) Write(a assistants.Assistant, e assistants.Entry, o writeOption
 }
 
 func (realFiles) Remove(a assistants.Assistant, o removeOptions) (removeResult, error) {
-	r, err := assistants.RemoveWithResult(a, assistants.RemoveOptions{DropContainer: o.DropContainer, RestoreFrom: o.RestoreFrom, Now: o.Now})
+	r, err := assistants.RemoveWithResult(a, assistants.RemoveOptions{Name: o.Name, DropContainer: o.DropContainer, RestoreFrom: o.RestoreFrom, Now: o.Now})
 	return removeResult{Changed: r.Changed, BackupPath: r.BackupPath}, err
 }
 

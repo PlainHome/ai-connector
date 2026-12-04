@@ -111,7 +111,9 @@ export default function Connect() {
       // Only what is not shared yet: already shared devices stay as they are.
       expose: [...selected].filter((id) => !view || !alreadyShared(view, id)).sort(),
       confirm_risky: view ? riskyToSend(view, selected, confirmed) : [],
-      replace_foreign: choices.replaceForeign.filter((id) => choices.assistants.includes(id)),
+      // never anything since design 5.18 (a connection that is not the program's is never replaced);
+      // the field stays on the wire for the engine's request shape
+      replace_foreign: [],
       level: eff.access === 'full' ? 'full' : 'control',
       confirm_full: eff.access === 'full' && eff.confirmFull,
       ...(eff.access === 'full' && skipNotes.size > 0 ? { skip_notes: choices.assistants.filter((id) => skipNotes.has(id)) } : {}),
@@ -208,6 +210,7 @@ export default function Connect() {
     <StepFrame
       lead={<p>{lead}</p>}
       canNext={phase === 'applied' || alreadyDone}
+      quietNext={phase !== 'applied' && !alreadyDone}
       hintKey={phase !== 'applied' ? 'ui.connect.hint_next' : failed > 0 ? 'ui.connect.hint_failed' : sync.error ? 'ui.connect.hint_refresh' : 'ui.connect.hint_next'}
       hideBack={phase === 'applying'}
       revealKey={phase === 'applied' && failed === 0 && !sync.error ? outcome : null}

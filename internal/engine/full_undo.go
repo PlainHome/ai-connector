@@ -69,7 +69,7 @@ func (e *Engine) undoProfile(j state.Entry) error {
 	if path == "" {
 		return &Error{Key: keyUndoNotPossible, Status: http.StatusConflict}
 	}
-	_, err := e.kit.profileRemove(path, j.Undo["created"] == "true", j.Undo["block_fp"], e.now())
+	_, err := e.kit.profileRemove(path, profileSuffixOf(j), j.Undo["created"] == "true", j.Undo["block_fp"], e.now())
 	switch {
 	case err == nil:
 		return nil // removed, or already gone

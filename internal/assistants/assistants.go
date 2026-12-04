@@ -121,6 +121,31 @@ type Assistant struct {
 type Entry struct {
 	URL   string
 	Token string
+	// Name is the server name to write; empty means ServerName.
+	Name string
+}
+
+func (e Entry) name() string {
+	if e.Name == "" {
+		return ServerName
+	}
+	return e.Name
+}
+
+// validName: lowercase letters, digits and "-", starting with a letter. The
+// engine only makes names of this shape; anything else is refused so a name can
+// never break out of a key or a TOML header.
+func validName(n string) bool {
+	if n == "" || n[0] < 'a' || n[0] > 'z' {
+		return false
+	}
+	for i := 0; i < len(n); i++ {
+		c := n[i]
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
+			return false
+		}
+	}
+	return true
 }
 
 // EntryInfo says whether a homeassistant entry exists in the config.
@@ -152,6 +177,7 @@ type WriteResult struct {
 // RemoveOptions control Remove.
 type RemoveOptions struct {
 	DropContainer bool   // JSON: also remove mcpServers if it is empty after removing our entry (pass WriteResult.CreatedContainer)
+	Name          string // the server name to remove; empty means ServerName
 	RestoreFrom   string // sidecar path from WriteResult.PreviousPath: put that entry back instead of leaving none
 	Now           time.Time
 }
@@ -199,7 +225,13 @@ func usable(path string) bool { return path != "" && filepath.IsAbs(path) }
 
 // Inspect reports whether a homeassistant entry exists. A missing file, or a
 // path that is not usable, means "not present".
-func Inspect(a Assistant) (EntryInfo, error) {
+func Inspect(a Assistant) (EntryInfo, error) { return InspectNamed(a, ServerName) }
+
+// InspectNamed is Inspect for the server entry called name.
+func InspectNamed(a Assistant, name string) (EntryInfo, error) {
+	if name == "" {
+		name = ServerName
+	}
 	if !a.Supported {
 		return EntryInfo{}, &Error{KeyNotSupported, a.ConfigPath}
 	}
@@ -214,9 +246,31 @@ func Inspect(a Assistant) (EntryInfo, error) {
 		return EntryInfo{}, nil
 	}
 	if isTOML(a) {
-		return tomlInspect(raw, a.ConfigPath)
+		return tomlInspect(raw, a.ConfigPath, name)
 	}
-	return jsonInspect(raw, a.ConfigPath)
+	return jsonInspect(raw, a.ConfigPath, name)
+}
+
+// Names lists the server names present in the assistant's settings file. A
+// missing file or no server table gives none.
+func Names(a Assistant) ([]string, error) {
+	if !a.Supported {
+		return nil, &Error{KeyNotSupported, a.ConfigPath}
+	}
+	if !usable(a.ConfigPath) {
+		return nil, nil
+	}
+	raw, fi, err := readConfig(a.ConfigPath)
+	if err != nil {
+		return nil, err
+	}
+	if fi == nil {
+		return nil, nil
+	}
+	if isTOML(a) {
+		return tomlNames(raw, a.ConfigPath)
+	}
+	return jsonNames(raw, a.ConfigPath)
 }
 
 // Write adds or updates our entry. An existing entry is refused unless
@@ -226,7 +280,7 @@ func Write(a Assistant, e Entry, o WriteOptions) (WriteResult, error) {
 	if !a.Supported {
 		return WriteResult{}, &Error{KeyNotSupported, a.ConfigPath}
 	}
-	if e.URL == "" {
+	if e.URL == "" || (e.Name != "" && !validName(e.Name)) {
 		return WriteResult{}, &Error{KeyInvalidEntry, a.ConfigPath}
 	}
 	res, _, err := editFile(a, o.Now, true, func(old []byte, exists bool) (edit, error) {
@@ -279,6 +333,13 @@ func RemoveWithResult(a Assistant, o RemoveOptions) (RemoveResult, error) {
 	if !a.Supported {
 		return RemoveResult{}, &Error{KeyNotSupported, a.ConfigPath}
 	}
+	if o.Name != "" && !validName(o.Name) {
+		return RemoveResult{}, &Error{KeyInvalidEntry, a.ConfigPath}
+	}
+	name := o.Name
+	if name == "" {
+		name = ServerName
+	}
 	var previous []byte
 	if o.RestoreFrom != "" && usable(a.ConfigPath) {
 		b, ok := readSidecar(a, o.RestoreFrom)
@@ -292,9 +353,9 @@ func RemoveWithResult(a Assistant, o RemoveOptions) (RemoveResult, error) {
 			return edit{}, nil
 		}
 		if isTOML(a) {
-			return tomlRemove(old, previous, a.ConfigPath)
+			return tomlRemove(old, previous, a.ConfigPath, name)
 		}
-		return jsonRemove(old, previous, o.DropContainer, a.ConfigPath)
+		return jsonRemove(old, previous, o.DropContainer, a.ConfigPath, name)
 	})
 	if err == nil && changed && previous != nil {
 		os.Remove(o.RestoreFrom)

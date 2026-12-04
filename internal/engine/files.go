@@ -13,6 +13,10 @@ import (
 type configFiles interface {
 	All(env assistants.Env) []assistants.Assistant
 	Inspect(a assistants.Assistant) (entryInfo, error)
+	// InspectName is Inspect for the entry called name ("" = the plain name).
+	InspectName(a assistants.Assistant, name string) (entryInfo, error)
+	// Names lists the server names in a's settings file.
+	Names(a assistants.Assistant) ([]string, error)
 	Write(a assistants.Assistant, e assistants.Entry, o writeOptions) (writeResult, error)
 	Remove(a assistants.Assistant, o removeOptions) (removeResult, error)
 	// DeleteCopy deletes one dated copy this program made of a's file, after
@@ -42,6 +46,7 @@ type writeResult struct {
 }
 
 type removeOptions struct {
+	Name          string // the entry to remove; "" = the plain name
 	DropContainer bool
 	RestoreFrom   string
 	Now           time.Time

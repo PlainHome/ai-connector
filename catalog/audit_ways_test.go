@@ -121,8 +121,8 @@ var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 func TestInstallLinksPinned(t *testing.T) {
 	l := mustLoad(t).InstallLinks()
-	if l.InstallerVersion != "1.0.0-beta.1" {
-		t.Errorf("InstallerVersion = %q, want 1.0.0-beta.1", l.InstallerVersion)
+	if l.InstallerVersion != "1.0.0-beta.2" {
+		t.Errorf("InstallerVersion = %q, want 1.0.0-beta.2", l.InstallerVersion)
 	}
 	base := "https://plainhome.fyi/go/home-assistant-installer/"
 	for key, suffix := range map[string]string{"windows": "windows", "darwin": "macos", "other": "other"} {

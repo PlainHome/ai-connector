@@ -39,6 +39,22 @@ export const WARN_AFTER_BODY: Record<string, string> = {
   'minipc.secureboot': 'ui.install.minipc.secureboot.windows',
 }
 
+/** Extra sentences on a page, after its body. Without systems: every system; with: only those. */
+export const PAGE_EXTRA: Record<string, { key: string; systems?: string[]; first?: boolean }[]> = {
+  'minipc.setup': [{ key: 'ui.install.minipc.setup.follow' }],
+  'minipc.admin': [
+    { key: 'ui.install.minipc.admin.stick_in', systems: ['darwin'], first: true },
+    { key: 'ui.install.minipc.admin.mac', systems: ['darwin'] },
+  ],
+  'minipc.close': [{ key: 'ui.install.minipc.close.almost', first: true }, { key: 'ui.install.minipc.close.mac_eject', systems: ['darwin'], first: true }],
+}
+
+/** Pages whose own body is not shown on these systems (the extra text replaces it). */
+export const BODY_NOT_ON: Record<string, string[]> = { 'minipc.admin': ['darwin'] }
+
+/** Warnings that do not apply on these systems. */
+export const WARN_NOT_ON: Record<string, string[]> = { 'minipc.admin': ['darwin'] }
+
 export const WAY_TEXTS: Record<InstallWayId, { title: string; short: string }> = {
   pi: { title: 'ui.install.way.pi.title', short: 'ui.install.way.pi.short' },
   minipc: { title: 'ui.install.way.minipc.title', short: 'ui.install.way.minipc.short' },

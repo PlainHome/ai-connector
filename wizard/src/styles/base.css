@@ -35,7 +35,7 @@ h2, .h2-like {
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; }
 
-a { color: var(--teal); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

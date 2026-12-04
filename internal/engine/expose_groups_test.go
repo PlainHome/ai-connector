@@ -39,7 +39,7 @@ func houseEntities() []entity {
 		reg("sensor.fridge_temp", "Fridge temperature", "dFridge", "Fridge", "kitchen", "Kitchen", "", "zha"),
 		reg("sensor.fridge_signal", "Fridge signal", "dFridge", "Fridge", "kitchen", "Kitchen", "diagnostic", "zha"),
 		reg("switch.fridge_child_lock", "Fridge child lock", "dFridge", "Fridge", "kitchen", "Kitchen", "config", "zha"),
-		reg("sensor.tower_cpu", "Tower CPU", "dTower", "Tower", "", "", "", "systemmonitor"),
+		reg("sensor.titan_cpu", "Titan CPU", "dTitan", "Titan", "", "", "", "systemmonitor"),
 		reg("sensor.attic_temp", "Attic temperature", "dAttic", "Attic sensor", "attic", "Attic", "", "zha"),
 		// the door: a lock plus things that look like plain sensors
 		reg("lock.front_door", "Front door", "dDoor", "Aqara door lock", "hall", "Hall", "", "zha"),
@@ -92,7 +92,7 @@ func TestExposeViewGroupsByRoomAndDevice(t *testing.T) {
 			t.Error("a device with everything shared is listed")
 		}
 	}
-	if r := v.Rooms[3]; r.Name != "" || len(r.Devices) != 1 || r.Devices[0].Name != "Tower" {
+	if r := v.Rooms[3]; r.Name != "" || len(r.Devices) != 1 || r.Devices[0].Name != "Titan" {
 		t.Errorf("no-room devices %+v", r)
 	}
 	// without a device: Other, by kind; a lock without a device is in the locks group, not here
@@ -192,12 +192,12 @@ func TestDiagnosticEntriesAreNeverPreselected(t *testing.T) {
 
 func TestExposeEntriesSayTheirKindAndRisk(t *testing.T) {
 	v := buildExposeView(houseEntities())
-	for id, want := range map[string]string{"sensor.tower_cpu": "read", "light.hall": "onoff", "lock.shed": "unlock", "scene.film": "run", "alarm_control_panel.house": "alarm"} {
+	for id, want := range map[string]string{"sensor.titan_cpu": "read", "light.hall": "onoff", "lock.shed": "unlock", "scene.film": "run", "alarm_control_panel.house": "alarm"} {
 		if got := findEntity(t, v, id).Kind; got != want {
 			t.Errorf("%s kind %q, want %q", id, got, want)
 		}
 	}
-	if !findEntity(t, v, "switch.fridge_child_lock").Risky || findEntity(t, v, "sensor.tower_cpu").Risky {
+	if !findEntity(t, v, "switch.fridge_child_lock").Risky || findEntity(t, v, "sensor.titan_cpu").Risky {
 		t.Error("risk marks are wrong")
 	}
 	for _, e := range v.All() {

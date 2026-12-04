@@ -20,12 +20,46 @@ const bom = "\xef\xbb\xbf"
 
 const (
 	instrBegin       = "<!-- >>> plainhome-ai-connector (managed, remove with the wizard's undo) -->"
-	instrBeginPrefix = "<!-- >>> plainhome-ai-connector"
 	instrEnd         = "<!-- <<< plainhome-ai-connector -->"
+	instrBeginPrefix = "<!-- >>> plainhome-ai-connector"
+	instrEndPrefix   = "<!-- <<< plainhome-ai-connector"
 
 	instrMaxLines = 8
 	instrMaxBytes = 1500
 )
+
+func instrBeginFor(suffix string) string {
+	return instrBeginPrefix + suffix + " (managed, remove with the wizard's undo) -->"
+}
+
+func instrEndFor(suffix string) string { return instrEndPrefix + suffix + " -->" }
+
+// suffixTag starts a note body that belongs to a Home Assistant with a name of its
+// own: the writing functions keep their signatures, the suffix travels in the body.
+const suffixTag = "\x00suffix="
+
+// NoteWithSuffix marks body as the note of the block with this name suffix.
+func NoteWithSuffix(suffix, body string) string {
+	if suffix == "" {
+		return body
+	}
+	return suffixTag + suffix + "\x00" + body
+}
+
+// splitNote takes the suffix mark off a note body.
+func splitNote(body string) (suffix, rest string, err error) {
+	if r, ok := strings.CutPrefix(body, suffixTag); ok {
+		i := strings.IndexByte(r, 0)
+		if i < 0 {
+			return "", "", errors.New("the note's name suffix is not closed")
+		}
+		suffix, body = r[:i], r[i+1:]
+		if suffix == "" || CheckSuffix(suffix) != nil {
+			return "", "", errors.New("the name suffix is not allowed")
+		}
+	}
+	return suffix, body, nil
+}
 
 // InstructionsInfo is what InstructionsInspect finds.
 type InstructionsInfo struct {
@@ -61,6 +95,10 @@ func InstructionsWritable(path string) bool {
 // InstructionsBlock is the exact text of the block for body (the note, one or
 // a few lines): LF only, one trailing newline.
 func InstructionsBlock(body string) (string, error) {
+	suffix, body, err := splitNote(body)
+	if err != nil {
+		return "", err
+	}
 	body = strings.TrimRight(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
 	if strings.TrimSpace(body) == "" {
 		return "", errors.New("the note is empty")
@@ -82,10 +120,16 @@ func InstructionsBlock(body string) (string, error) {
 			return "", errors.New("the note holds a marker")
 		}
 	}
-	return instrBegin + "\n" + body + "\n" + instrEnd + "\n", nil
+	return instrBeginFor(suffix) + "\n" + body + "\n" + instrEndFor(suffix) + "\n", nil
 }
 
-func findInstrBlock(raw []byte) (l loc, found bool, err error) {
+// isInstrBegin: the begin marker of this suffix ("-cabin" is not a block of the plain name).
+func isInstrBegin(line, suffix string) bool {
+	rest, ok := strings.CutPrefix(line, instrBeginPrefix+suffix)
+	return ok && (rest == "" || rest[0] == ' ' || rest[0] == '\t')
+}
+
+func findInstrBlock(raw []byte, suffix string) (l loc, found bool, err error) {
 	begins, ends := 0, 0
 	endAt := -1
 	pos := 0
@@ -103,12 +147,12 @@ func findInstrBlock(raw []byte) (l loc, found bool, err error) {
 		}
 		line := strings.TrimSuffix(string(raw[from:lineEnd]), "\r")
 		switch {
-		case strings.HasPrefix(line, instrBeginPrefix):
+		case isInstrBegin(line, suffix):
 			begins++
 			if begins == 1 {
 				l.start = from
 			}
-		case strings.TrimRight(line, " \t") == instrEnd:
+		case strings.TrimRight(line, " \t") == instrEndFor(suffix):
 			ends++
 			if begins == 1 && endAt < 0 {
 				endAt = next
@@ -132,23 +176,27 @@ func findInstrBlock(raw []byte) (l loc, found bool, err error) {
 // instrOwnShape: block (markers included) is the begin marker, a body that
 // equals one of the program's note templates ({folder} stands for any one
 // line of text) and the end marker.
-func instrOwnShape(block []byte, templates []string) bool {
+func instrOwnShape(block []byte, templates []string, suffix string) bool {
 	n := strings.TrimSuffix(strings.ReplaceAll(string(block), "\r\n", "\n"), "\n")
 	lines := strings.Split(n, "\n")
-	if len(lines) < 3 || lines[0] != instrBegin || lines[len(lines)-1] != instrEnd {
+	if len(lines) < 3 || lines[0] != instrBeginFor(suffix) || lines[len(lines)-1] != instrEndFor(suffix) {
 		return false
 	}
 	body := strings.Join(lines[1:len(lines)-1], "\n")
-	for _, t := range templates {
-		t = strings.TrimRight(strings.ReplaceAll(t, "\r\n", "\n"), "\n")
-		// {folder} and {rules} stand for any one piece of text on a line
-		parts := regexp.MustCompile(`\{folder\}|\{rules\}`).Split(t, -1)
-		for i := range parts {
-			parts[i] = regexp.QuoteMeta(parts[i])
-		}
-		re, err := regexp.Compile(`^` + strings.Join(parts, `[^\n]+`) + `$`)
-		if err == nil && re.MatchString(body) {
-			return true
+	for _, t0 := range templates {
+		// a template may hold two notes, the plain one and the one of a Home Assistant
+		// with a name of its own, apart by a line "<!--or-->": either is the program's
+		for _, t := range strings.Split(t0, "\n<!--or-->\n") {
+			t = strings.TrimRight(strings.ReplaceAll(t, "\r\n", "\n"), "\n")
+			// {folder}, {rules}, {location} ... stand for any one piece of text on a line
+			parts := regexp.MustCompile(`\{[a-z_]+\}`).Split(t, -1)
+			for i := range parts {
+				parts[i] = regexp.QuoteMeta(parts[i])
+			}
+			re, err := regexp.Compile(`^` + strings.Join(parts, `[^\n]+`) + `$`)
+			if err == nil && re.MatchString(body) {
+				return true
+			}
 		}
 	}
 	return false
@@ -157,19 +205,24 @@ func instrOwnShape(block []byte, templates []string) bool {
 // InstructionsInspect reads the file (never through a link). A damaged block
 // (a marker alone, or two blocks) is an error.
 func InstructionsInspect(path string, templates []string) (InstructionsInfo, error) {
+	return InstructionsInspectFor(path, "", templates)
+}
+
+// InstructionsInspectFor looks at the block of one name suffix.
+func InstructionsInspectFor(path, suffix string, templates []string) (InstructionsInfo, error) {
 	raw, fi, err := readProfile(path)
 	if err != nil || fi == nil {
 		return InstructionsInfo{}, err
 	}
 	info := InstructionsInfo{Exists: true}
-	l, found, err := findInstrBlock(raw)
+	l, found, err := findInstrBlock(raw, suffix)
 	if err != nil {
 		return info, err
 	}
 	if found {
 		info.HasBlock = true
 		info.BlockFingerprint = blockFingerprint(raw[l.start:l.end])
-		info.OwnShape = instrOwnShape(raw[l.start:l.end], templates)
+		info.OwnShape = instrOwnShape(raw[l.start:l.end], templates, suffix)
 	}
 	return info, nil
 }
@@ -179,6 +232,10 @@ func InstructionsInspect(path string, templates []string) (InstructionsInfo, err
 // decided with InstructionsInspect that this is allowed. An existing file is
 // first copied to a dated .bak.
 func InstructionsWrite(path, body string, now time.Time) (InstructionsResult, error) {
+	suffix, _, err := splitNote(body)
+	if err != nil {
+		return InstructionsResult{}, err
+	}
 	block, err := InstructionsBlock(body)
 	if err != nil {
 		return InstructionsResult{}, err
@@ -188,7 +245,7 @@ func InstructionsWrite(path, body string, now time.Time) (InstructionsResult, er
 	if err != nil {
 		return InstructionsResult{}, err
 	}
-	l, found, err := findInstrBlock(raw)
+	l, found, err := findInstrBlock(raw, suffix)
 	if err != nil {
 		return InstructionsResult{}, err
 	}
@@ -260,11 +317,16 @@ func withLineEnding(block string, raw []byte) string {
 // be the program's: its fingerprint equals expect, or, when expect is empty,
 // it has the program's own shape; otherwise nothing changes (ErrChanged).
 func InstructionsRemove(path string, deleteIfEmpty bool, expect string, templates []string, now time.Time) (bool, error) {
+	return InstructionsRemoveFor(path, "", deleteIfEmpty, expect, templates, now)
+}
+
+// InstructionsRemoveFor removes the block of one name suffix and no other.
+func InstructionsRemoveFor(path, suffix string, deleteIfEmpty bool, expect string, templates []string, now time.Time) (bool, error) {
 	raw, fi, err := readProfile(path)
 	if err != nil || fi == nil {
 		return false, err
 	}
-	l, found, err := findInstrBlock(raw)
+	l, found, err := findInstrBlock(raw, suffix)
 	if err != nil || !found {
 		return false, err
 	}
@@ -273,7 +335,7 @@ func InstructionsRemove(path string, deleteIfEmpty bool, expect string, template
 		if blockFingerprint(blk) != expect {
 			return false, ErrChanged
 		}
-	} else if !instrOwnShape(blk, templates) {
+	} else if !instrOwnShape(blk, templates, suffix) {
 		return false, ErrChanged
 	}
 	start := l.start

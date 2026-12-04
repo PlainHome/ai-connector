@@ -94,6 +94,7 @@ export default function Backups() {
     <StepFrame
       lead={<p>{t(page?.mode === 'existing' ? 'ui.backups.lead_existing' : 'ui.backups.lead')}</p>}
       canNext={canNext}
+      quietNext={page?.mode === 'offer'}
       hintKey={page?.hintKey}
       beforeNext={beforeNext}
       engineGate={false}

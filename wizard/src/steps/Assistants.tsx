@@ -137,15 +137,7 @@ function Card({ a, choices, setChoices, watching, onGet }: CardProps) {
         {pickable && picked && has(useKey) && <p className="assistant-use">{t(useKey)}</p>}
         {a.entry === 'foreign' && picked && pickable && (
           <div className="foreign">
-            <p>{t('ui.assistants.foreign', { name })}</p>
-            <label className="check-line">
-              <input
-                type="checkbox"
-                checked={choices.replaceForeign.includes(a.id)}
-                onChange={(e) => setChoices({ ...choices, replaceForeign: toggle(choices.replaceForeign, a.id, e.target.checked) })}
-              />
-              <span>{t('ui.assistants.replace_foreign')}</span>
-            </label>
+            <p>{t('ui.assistants.existing_kept')}</p>
           </div>
         )}
         {a.config_path && (
@@ -242,14 +234,13 @@ export default function Assistants() {
 
   const usable = list?.filter(selectable) ?? []
   const picked = choices.assistants.filter((id) => usable.some((a) => a.id === id))
-  const unresolved = picked.some((id) => usable.find((a) => a.id === id)?.entry === 'foreign' && !choices.replaceForeign.includes(id))
-  const canNext = picked.length > 0 && !unresolved
+  const canNext = picked.length > 0
 
   return (
     <StepFrame
       lead={<p>{t('ui.assistants.lead')}</p>}
       canNext={canNext}
-      hintKey={unresolved ? 'ui.assistants.hint_foreign' : 'ui.assistants.hint_next'}
+      hintKey="ui.assistants.hint_next"
     >
       <div role="status" className="status-line">
         {call.busy && (

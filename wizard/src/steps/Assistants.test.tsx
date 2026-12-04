@@ -257,12 +257,11 @@ describe('Assistants', () => {
     expect(next().disabled).toBe(true)
   })
 
-  it('a foreign entry must be replaced deliberately', async () => {
+  it('a foreign entry needs no deliberate answer: picking it is enough, a second connection is added', async () => {
     await open()
     fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(T('ui.assistant.codex.name')) }))
-    expect(next().disabled).toBe(true)
-    fireEvent.click(screen.getByLabelText(T('ui.assistants.replace_foreign')))
     expect(next().disabled).toBe(false)
+    expect(screen.queryByLabelText(/replace/i)).toBeNull()
   })
 
   it('says so when none of the apps is on the computer', async () => {

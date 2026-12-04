@@ -71,6 +71,10 @@ type promiseResolver struct {
 	temp     string
 }
 
+// suffixPlaceholder stands, on the privacy page, for the name suffix a second
+// Home Assistant on the same computer gets ("-cabin", "-2"): see suffix.go.
+const suffixPlaceholder = "-<name>"
+
 func (r promiseResolver) join(parts ...string) string {
 	sep := "/"
 	if r.goos == "windows" {
@@ -121,24 +125,27 @@ func (r promiseResolver) paths(f catalog.PromiseFile) []string {
 		}
 		return out
 	case "ssh_key":
-		k := r.home(sshDirName, keyNames[0])
-		return []string{k, k + ".pub"}
+		k, k2 := r.home(sshDirName, keyNames[0]), r.home(sshDirName, keyNames[0]+suffixPlaceholder)
+		return []string{k, k + ".pub", k2, k2 + ".pub"}
 	case "ssh_known_hosts":
-		return []string{r.home(sshDirName, keyNames[0]+knownHostsSuffix)}
+		return []string{r.home(sshDirName, keyNames[0]+knownHostsSuffix), r.home(sshDirName, keyNames[0]+suffixPlaceholder+knownHostsSuffix)}
 	case "ssh_helper_config":
-		return []string{r.home(sshDirName, keyNames[0]+sshConfigSuffix)}
+		return []string{r.home(sshDirName, keyNames[0]+sshConfigSuffix), r.home(sshDirName, keyNames[0]+suffixPlaceholder+sshConfigSuffix)}
 	case "profile":
 		return []string{r.home(profileName)}
 	case "profile_copies":
 		return []string{r.home(profileName) + ".plainhome-ai-connector-<date>-<time>.bak"}
 	case "workdir":
-		return []string{r.home(workdirName) + string(r.sepEnd())}
+		return []string{r.home(workdirName) + string(r.sepEnd()), r.home(workdirName+suffixPlaceholder) + string(r.sepEnd())}
 	case "folder_helpers":
 		out := []string{}
-		if r.goos == "windows" {
-			out = append(out, r.home(workdirName, full.HelperPS1Name))
+		for _, dir := range []string{workdirName, workdirName + suffixPlaceholder} {
+			if r.goos == "windows" {
+				out = append(out, r.home(dir, full.HelperPS1Name))
+			}
+			out = append(out, r.home(dir, full.HelperWSName))
 		}
-		return append(out, r.home(workdirName, full.HelperWSName))
+		return out
 	case "assistant_instructions", "assistant_instruction_copies":
 		var out []string
 		for _, id := range []string{assistants.ClaudeCode, assistants.Codex, assistants.Antigravity} {

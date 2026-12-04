@@ -32,7 +32,7 @@ export default function SignIn({ failed }: { failed: boolean }) {
     })
 
   return (
-    <StepFrame lead={<p>{t('ui.signin.lead')}</p>} canNext={state.signed_in} hintKey="ui.signin.hint_next">
+    <StepFrame lead={<p>{t('ui.signin.lead')}</p>} canNext={state.signed_in} quietNext={!state.signed_in} hintKey="ui.signin.hint_next">
       {state.signed_in ? (
         <div className="notice notice-ok" ref={okRef}>
           <Check className="notice-icon" />

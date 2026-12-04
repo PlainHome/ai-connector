@@ -429,7 +429,7 @@ func TestRefusalsChangeNothing(t *testing.T) {
 	r := newRig(t)
 	r.toConnect()
 	ctx := context.Background()
-	// make the antigravity file hold a foreign entry
+	// the antigravity file holds a foreign entry: no longer a refusal, but it must stay untouched by every refusal
 	gp := filepath.Join(r.home, ".gemini/config/mcp_config.json")
 	foreign := strings.Replace(geminiJSON, `"context7": {`, `"homeassistant": {"serverUrl": "http://other:8123/api/mcp"},
 		"context7": {`, 1)
@@ -444,7 +444,6 @@ func TestRefusalsChangeNothing(t *testing.T) {
 	}{
 		{"risky", api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantCodex}, Expose: []string{"light.kitchen", "lock.front"}}, keyRiskyNotConfirmed},
 		{"risky other domain confirmed", api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantCodex}, Expose: []string{"switch.heater"}, ConfirmRisky: []string{"lock"}}, keyRiskyNotConfirmed},
-		{"foreign", api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantCodex, api.AssistantAntigravity}}, assistants.KeyForeignEntry},
 		{"retired claude desktop id", api.ConnectRequest{Assistants: []api.AssistantID{"claude_desktop"}}, keyAssistantNotAvail},
 		{"unknown assistant", api.ConnectRequest{Assistants: []api.AssistantID{"vim"}}, keyAssistantNotAvail},
 		{"none", api.ConnectRequest{}, keyNoAssistant},
@@ -662,8 +661,9 @@ func TestConfigFailureDeletesNewToken(t *testing.T) {
 	}
 }
 
-func TestReplaceForeignAndUndoRestoresIt(t *testing.T) {
+func TestForeignEntryGetsSecondEntryAndUndoRemovesOnlyOurs(t *testing.T) {
 	r := newRig(t)
+	r.f.facts.LocationName = "Cabin"
 	r.toConnect()
 	ctx := context.Background()
 	gp := filepath.Join(r.home, ".gemini/config/mcp_config.json")
@@ -672,18 +672,21 @@ func TestReplaceForeignAndUndoRestoresIt(t *testing.T) {
 	if err := os.WriteFile(gp, []byte(foreign), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}, ReplaceForeign: []api.AssistantID{api.AssistantAntigravity}}
+	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}}
 	p := must(r.e.ConnectPlan(ctx, req))
-	if p.Changes[len(p.Changes)-1].Text != "change.config_file.replace.plan" {
+	if p.Changes[len(p.Changes)-1].Text != "change.config_file.add_beside.plan" {
 		t.Fatalf("plan text %q", p.Changes[len(p.Changes)-1].Text)
 	}
 	res := must(r.apply(req))
 	if !res.Verify["antigravity"].OK {
 		t.Fatalf("verify %+v / %+v", res.Verify, res.Changes)
 	}
+	if !strings.Contains(string(r.readFile(gp)), `"homeassistant": {"serverUrl": "http://other:8123/api/mcp"}`) {
+		t.Fatal("the foreign entry changed")
+	}
 	must(r.e.Undo(ctx, nil))
 	if got := string(r.readFile(gp)); got != foreign {
-		t.Fatalf("foreign entry not restored (len %d, want %d)", len(got), len(foreign))
+		t.Fatalf("undo left more or less than the foreign file (len %d, want %d)", len(got), len(foreign))
 	}
 }
 
@@ -1257,7 +1260,7 @@ func TestConfigFileResultRowSaysWhatTheJournalSays(t *testing.T) {
 	if err := os.WriteFile(gp, []byte(foreign), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}, ReplaceForeign: []api.AssistantID{api.AssistantAntigravity}}
+	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}}
 	res := must(r.apply(req))
 	n := 0
 	for _, c := range res.Changes {
@@ -1272,7 +1275,7 @@ func TestConfigFileResultRowSaysWhatTheJournalSays(t *testing.T) {
 				j = &x
 			}
 		}
-		if j == nil || c.Text != j.Text || j.Params["previous_file"] == "" || c.Params["previous_file"] != j.Params["previous_file"] {
+		if j == nil || c.Text != j.Text || c.Text != "change.config_file.add_beside.done" || j.Params["previous_file"] != "" || c.Params["previous_file"] != "" {
 			t.Fatalf("row %q %v, entry %+v", c.Text, c.Params, j)
 		}
 	}

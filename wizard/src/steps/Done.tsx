@@ -1,7 +1,7 @@
 // Done: what changed, ideas to try (the list follows the access level: a kept working
 // live Full access means Full helper), undo and revoke, and finishing,
 // which revokes the program's own sign-in and stops it.
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { ASSISTANT_IDS, type BackupsView, type JournalEntry, type UndoResult } from '../api/types.ts'
 import ErrorNotice from '../components/ErrorNotice.tsx'
 import { ApiError } from '../api/client.ts'
@@ -10,10 +10,11 @@ import FolderLeft from '../components/FolderLeft.tsx'
 import Fold from '../components/Fold.tsx'
 import KitWarning from '../components/KitWarning.tsx'
 import JournalList from '../components/JournalList.tsx'
-import { forThisHome, isFullLive, newestLive, undoableEntries } from '../journal.ts'
+import { forThisHome, isFullLive, newestLive, otherHomeResults, undoableEntries } from '../journal.ts'
 import LinkOut from '../components/LinkOut.tsx'
 import StepFrame from '../components/StepFrame.tsx'
 import TryCards from '../components/TryCards.tsx'
+import { useTryCards } from '../components/tryState.ts'
 import UndoPanel from '../components/UndoPanel.tsx'
 import { useApi, useGuide, useWizard } from '../context.ts'
 import { useI18n } from '../i18n.ts'
@@ -68,7 +69,12 @@ export default function Done() {
     state.can_visit.includes(step),
   )
 
-  const undoable = entries ? undoableEntries(entries) : []
+  // Every change still in place (the page says "everything is undone" only when none is left)…
+  const live = entries ? undoableEntries(entries) : []
+  // …and what "Undo everything" takes back: only what was made for the Home Assistant connected now.
+  const undoable = live.filter((e) => forThisHome(e, state.base_url))
+  // Another Home Assistant's changes are shown as left alone before the click too; a real result wins.
+  const shown = new Map([...otherHomeResults(entries, state.base_url).map((r) => [r.id, r] as const), ...results])
   const workdir = newestLive(entries, 'workdir', state.base_url)
   const folder = typeof workdir?.params.folder === 'string' ? workdir.params.folder : ''
   const fullLive = isFullLive(entries, state.base_url)
@@ -76,10 +82,23 @@ export default function Done() {
   const connected = ASSISTANT_IDS.filter((id) =>
     entries?.some((e) => e.kind === 'config_file' && !e.undone && e.params.assistant_id === id && forThisHome(e, state.base_url)),
   )
+  const homeEntries = useMemo(() => (entries ?? []).filter((e) => forThisHome(e, state.base_url)), [entries, state.base_url])
+  // The try-it card's state lives here, so the page knows in the same render whether the card's
+  // "It worked" is the main button: Finish is then a plain button, with never a moment of two.
+  const tries = useTryCards(connected, homeEntries)
   // A date the engine wrote badly must not take the page down: no date, not a crash.
   const proven = backups?.kit_proven_at ? new Date(backups.kit_proven_at) : null
   const provenDate = proven && !Number.isNaN(proven.getTime()) ? new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(proven) : ''
-  const allUndone = !!entries && undoable.length === 0 && entries.some((e) => e.undone)
+  const allUndone = !!entries && live.length === 0 && entries.some((e) => e.undone)
+  // TryCards is shown only then (below); its card's "It worked" is then the main button
+  const tryOpen = !allUndone && connected.length > 0 && tries.cardShown
+  // The card's "It worked" becomes the main button one render later (before paint), after Finish has
+  // become a plain button: inside one render the card is inserted before Finish changes, so turning both
+  // at once would leave a moment with two main buttons.
+  const [cardMain, setCardMain] = useState(false)
+  // a second commit is the point here (state derived during render would land in the same commit)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useLayoutEffect(() => setCardMain(tryOpen), [tryOpen])
 
   return (
     <StepFrame
@@ -105,7 +124,7 @@ export default function Done() {
         </ul>
       )}
       {!allUndone && connected.length > 0 && (
-        <TryCards ids={connected} level={fullLive ? 'full' : 'control'} folder={folder} entries={(entries ?? []).filter((e) => forThisHome(e, state.base_url))} onRecorded={() => void read()} />
+        <TryCards ids={connected} level={fullLive ? 'full' : 'control'} folder={folder} entries={homeEntries} onRecorded={() => void read()} tries={tries} main={tryOpen && cardMain} />
       )}
       {!allUndone && connected.length === 0 && (
         <section className="block" aria-labelledby="d-restart">
@@ -153,7 +172,7 @@ export default function Done() {
         {/* A change that could not be undone is something to read: the list opens by itself then. */}
         <Fold title={t('ui.done.changed_heading')} forceOpen={Array.from(results.values()).some((r) => !r.ok)}>
           {entries && entries.length === 0 && <p>{t('ui.done.changed_none')}</p>}
-          {entries && entries.length > 0 && <JournalList entries={entries} results={results} />}
+          {entries && entries.length > 0 && <JournalList entries={entries} results={shown} />}
           {!allUndone && (
             <>
               <LinkOut link="integrations" titleKey="ui.done.integrations_link" descKey="ui.done.integrations_desc" />
@@ -188,7 +207,7 @@ export default function Done() {
           <p>{t('ui.common.stops_note')}</p>
         </Fold>
         <div className="actions start">
-          <button type="button" className="btn primary" onClick={() => void stop()} disabled={finish.busy}>
+          <button type="button" className={tryOpen ? 'btn' : 'btn primary'} onClick={() => void stop()} disabled={finish.busy}>
             {finish.busy ? <Spinner /> : <Power />}
             {t('ui.done.finish')}
           </button>

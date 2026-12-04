@@ -26,6 +26,7 @@ const engine: Record<string, string> = {
   'test.engine.backup_failed': 'Backup broke',
   'test.engine.copy_no_space': 'Not enough room: {need} needed, {free} free',
   'test.engine.undo.other_host': 'Belongs to {address}; sign in there',
+  'engine.undo_other_host': 'This belongs to another Home Assistant ({address}). Sign in there to undo it.',
   'test.engine.note.previous': 'Your earlier entry, with its token, is saved in {previous_file}',
   'test.engine.note.own': 'Home Assistant has its own file called {skipped}; it was not copied',
   'test.engine.error.not_reachable': 'Step not reachable',

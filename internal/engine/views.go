@@ -134,11 +134,25 @@ func entryState(info entryInfo, owned bool) api.EntryState {
 // problem.
 func (e *Engine) Assistants() (api.AssistantsResponse, error) {
 	d := e.store.Get()
-	owned := ownedPaths(d)
 	out := api.AssistantsResponse{Assistants: []api.Assistant{}}
 	e.mu.Lock()
 	env := e.env
+	location := ""
+	if e.facts != nil {
+		location = e.facts.LocationName
+	}
 	e.mu.Unlock()
+	// The entry looked at is the one a plan for THIS Home Assistant would write
+	// (its stored or planned name), and only the journal's entries for this
+	// Home Assistant count as the program's: another one's plain entry is never
+	// shown as this one's connection (design 5.18). Without an address nothing
+	// can be told apart, and the plain name counts for any Home Assistant.
+	base := d.BaseURL
+	name := assistants.ServerName
+	if base != "" {
+		name += planSuffix(d, base, location, e.itemTaken(base))
+	}
+	owned := ownedNames(d, base)
 	for _, a := range e.assistantList() {
 		x := api.Assistant{ID: api.AssistantID(a.ID), Installed: a.Installed, Found: api.AssistantFound(a.Found), Supported: a.Supported,
 			ConfigPath: a.ConfigPath, Entry: api.EntryAbsent}
@@ -148,8 +162,8 @@ func (e *Engine) Assistants() (api.AssistantsResponse, error) {
 			x.SignUpURL, x.PriceURL, x.Plan = info.SignUpURL, info.PriceURL, planFrom(info.Plan)
 		}
 		if a.Supported && a.ConfigPath != "" {
-			if info, err := e.files.Inspect(a); err == nil {
-				_, mine := owned[a.ConfigPath]
+			if info, err := e.files.InspectName(a, name); err == nil {
+				mine := owned[a.ConfigPath+"\x00"+name]
 				x.Entry = entryState(info, mine)
 			}
 		}

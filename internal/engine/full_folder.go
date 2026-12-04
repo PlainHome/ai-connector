@@ -113,7 +113,7 @@ func (e *Engine) prepareHelpers(env assistants.Env, st *fullSetup, wj *state.Ent
 			st.helperKind = "windows_nossh"
 		default:
 			cfgPath := winJoin(env.Home, sshDirName, st.keyName+sshConfigSuffix)
-			text, err := full.HelperPS1(full.HelperVars{ConfigPath: cfgPath, ProfilePath: winJoin(env.Home, profileName)})
+			text, err := full.HelperPS1(full.HelperVars{ConfigPath: cfgPath, ProfilePath: winJoin(env.Home, profileName), Suffix: st.suffix})
 			_, cerr := full.SSHConfigText(full.SSHConfigVars{Host: st.host, User: st.user, Port: st.port,
 				KeyPath: winJoin(env.Home, sshDirName, st.keyName), KnownHostsPath: winJoin(env.Home, sshDirName, st.keyName+knownHostsSuffix)})
 			if err != nil || cerr != nil {
@@ -355,7 +355,8 @@ func (e *Engine) instructionRows(rows *[]plannedChange, st *fullSetup, d state.D
 	if e.opts.GlobalNote == nil || st.rules == "" {
 		return
 	}
-	note := e.opts.GlobalNote(lang, map[string]string{"folder": st.workdir, "rules": orDefault(st.rulesName, full.RulesName)})
+	note := e.opts.GlobalNote(lang, map[string]string{"folder": st.workdir, "rules": orDefault(st.rulesName, full.RulesName),
+		"suffix": st.suffix, "entry": st.entryName, "location": st.location, "address": st.host})
 	if note == "" {
 		return
 	}
@@ -363,6 +364,7 @@ func (e *Engine) instructionRows(rows *[]plannedChange, st *fullSetup, d state.D
 	if e.opts.GlobalNoteTemplates != nil {
 		shapes = e.opts.GlobalNoteTemplates()
 	}
+	note = full.NoteWithSuffix(st.suffix, note) // the block of a second Home Assistant has markers of its own
 	st.instrNote, st.instrShapes = note, shapes
 	block, err := full.InstructionsBlock(note)
 	if err != nil {
@@ -386,8 +388,8 @@ func (e *Engine) instructionRows(rows *[]plannedChange, st *fullSetup, d state.D
 			})
 			continue
 		}
-		info, ierr := e.kit.instrInspect(path, shapes)
-		pj, pOurs := activeFor(d, kindInstructions, path)
+		info, ierr := e.kit.instrInspect(path, st.suffix, shapes)
+		pj, pOurs := activeInstructions(d, path, st.suffix)
 		text, done := "change.instructions.add.plan", "change.instructions.add.done"
 		switch {
 		case isFolder(path):
@@ -431,12 +433,13 @@ func (e *Engine) leftAloneRow(base, path string, params map[string]string) plann
 // recordDeclined writes the journal note that the person unticked the note
 // for this assistant. Nothing on the computer is touched.
 func (e *Engine) recordDeclined(r *applyRun, id, path string, params map[string]string) (string, error) {
-	if _, ok := activeFor(e.store.Get(), kindInstructions, path); ok {
+	suffix := r.full.setup.suffix
+	if _, ok := activeInstructions(e.store.Get(), path, suffix); ok {
 		return "", nil // an earlier entry stands for this file; nothing is added or taken away
 	}
 	en := e.newEntry(r.base, kindInstructions, path, "change.instructions.declined.done",
 		map[string]string{"assistant": params["assistant"], "assistant_id": id, "file": path},
-		map[string]string{"path": path, "assistant_id": id, "declined": "true"})
+		map[string]string{"path": path, "assistant_id": id, "declined": "true", "suffix": suffix})
 	return e.appendEntry(en, nil)
 }
 
@@ -459,18 +462,18 @@ func (e *Engine) runInstructions(r *applyRun, id, path, done string, params map[
 		p["backup_file"] = res.BackupPath
 	}
 	en := e.newEntry(r.base, kindInstructions, path, done, p, map[string]string{
-		"path": path, "created": boolStr(created), "block_fp": res.BlockFingerprint, "assistant_id": id})
+		"path": path, "created": boolStr(created), "block_fp": res.BlockFingerprint, "assistant_id": id, "suffix": st.suffix})
 	r.results[r.current].Text = done
 	jid, err := e.appendEntry(en, func(d *state.Data) {
 		for i := range d.Journal[:len(d.Journal)-1] {
 			x := &d.Journal[i]
-			if x.Kind == kindInstructions && !x.Undone && x.Undo["path"] == path {
+			if x.Kind == kindInstructions && !x.Undone && x.Undo["path"] == path && x.Undo["suffix"] == st.suffix {
 				markIn(d, x.ID, noteInstructionsRewritten)
 			}
 		}
 	})
 	if err != nil {
-		if _, rerr := e.kit.instrRemove(path, res.Created, res.BlockFingerprint, st.instrShapes, e.now()); rerr != nil {
+		if _, rerr := e.kit.instrRemove(path, st.suffix, res.Created, res.BlockFingerprint, st.instrShapes, e.now()); rerr != nil {
 			return "", errComp(keyCompInstructions)
 		}
 		return "", errStateWriteReverted()
@@ -492,7 +495,7 @@ func (e *Engine) undoInstructions(j state.Entry) error {
 	if e.opts.GlobalNoteTemplates != nil {
 		shapes = e.opts.GlobalNoteTemplates()
 	}
-	_, err := e.kit.instrRemove(path, j.Undo["created"] == "true", j.Undo["block_fp"], shapes, e.now())
+	_, err := e.kit.instrRemove(path, j.Undo["suffix"], j.Undo["created"] == "true", j.Undo["block_fp"], shapes, e.now())
 	switch {
 	case err == nil:
 		return nil
@@ -555,8 +558,9 @@ func (e *Engine) FolderOpen() (api.OKResponse, error) {
 	e.mu.Lock()
 	env := e.env
 	e.mu.Unlock()
-	dir := filepath.Join(env.Home, workdirName)
-	if _, ok := activeFor(d, kindWorkdir, dir); !ok {
+	wj, ok := workdirEntryFor(d, d.BaseURL)
+	dir := filepath.Clean(wj.Undo["path"])
+	if !ok || !isOwnFolderName(env.Home, dir) {
 		return api.OKResponse{}, &Error{Key: keyFolderMissing, Status: http.StatusConflict}
 	}
 	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
@@ -566,6 +570,43 @@ func (e *Engine) FolderOpen() (api.OKResponse, error) {
 		return api.OKResponse{}, &Error{Key: keyFolderOpenFailed, Status: http.StatusConflict, Params: map[string]string{"folder": dir}}
 	}
 	return api.OKResponse{OK: true}, nil
+}
+
+// workdirEntryFor is the newest active working-folder entry of the Home Assistant at
+// base: each Home Assistant has a folder of its own (ha-config, ha-config-cabin ...).
+func workdirEntryFor(d state.Data, base string) (state.Entry, bool) {
+	var wj state.Entry
+	ok := false
+	if base == "" {
+		return wj, false
+	}
+	for _, j := range activeEntries(d, kindWorkdir) {
+		if j.Undo["base_url"] == base {
+			wj, ok = j, true
+		}
+	}
+	return wj, ok
+}
+
+// isOwnFolderName: dir sits directly below home and is named ha-config or ha-config-<suffix>.
+func isOwnFolderName(home, dir string) bool {
+	if filepath.Clean(filepath.Dir(dir)) != filepath.Clean(home) {
+		return false
+	}
+	n := filepath.Base(dir)
+	return n == workdirName || (strings.HasPrefix(n, workdirName+"-") && full.CheckSuffix(strings.TrimPrefix(n, workdirName)) == nil)
+}
+
+// activeInstructions is activeFor for an instructions file, for the block of one name suffix.
+func activeInstructions(d state.Data, path, suffix string) (state.Entry, bool) {
+	var found state.Entry
+	ok := false
+	for _, j := range activeEntries(d, kindInstructions) {
+		if j.Undo["path"] == path && j.Undo["suffix"] == suffix {
+			found, ok = j, true
+		}
+	}
+	return found, ok
 }
 
 // clearTriedIn marks the "tried" notes of these assistants undone: the note belongs to one
@@ -604,18 +645,14 @@ func (e *Engine) FolderDelete() (api.OKResponse, error) {
 	env := e.env
 	e.mu.Unlock()
 	home := filepath.Clean(env.Home)
-	dir := filepath.Join(home, workdirName)
-	// the newest active entry of the working folder, whatever path it records: what it records is checked below
-	var wj state.Entry
-	ok := false
-	for _, j := range activeEntries(d, kindWorkdir) {
-		wj, ok = j, true
-	}
+	// the newest active entry of the working folder of the Home Assistant now connected, whatever
+	// path it records: what it records is checked below
+	wj, ok := workdirEntryFor(d, d.BaseURL)
+	dir := filepath.Clean(wj.Undo["path"])
 	if !ok {
 		return api.OKResponse{}, &Error{Key: keyFolderMissing, Status: http.StatusConflict}
 	}
-	rel, err := filepath.Rel(home, filepath.Clean(wj.Undo["path"]))
-	if wj.Undo["created"] != "true" || err != nil || rel == "." || rel != workdirName || filepath.Clean(wj.Undo["path"]) != dir {
+	if wj.Undo["created"] != "true" || !isOwnFolderName(home, dir) {
 		// not one this program made, or not where the program puts it: never touched
 		return api.OKResponse{}, &Error{Key: keyFolderNotOurs, Status: http.StatusConflict, Params: map[string]string{"folder": dir}}
 	}

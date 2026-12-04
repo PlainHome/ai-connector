@@ -61,13 +61,16 @@ type applyRun struct {
 
 // plan is the full decision for one ConnectRequest against current reality.
 type plan struct {
-	id      string
-	base    string
-	changes []plannedChange
-	verify  []string // every chosen assistant
-	kept    map[string]bool
-	byID    map[string]assistants.Assistant
-	full    *fullSetup // what the Full rows decided; nil for Control
+	id        string
+	base      string
+	changes   []plannedChange
+	verify    []string // every chosen assistant
+	kept      map[string]bool
+	byID      map[string]assistants.Assistant
+	entryName string     // the server name of this run's entries: "homeassistant" plus the suffix
+	suffix    string     // this Home Assistant's name suffix; stored by the apply, never by the plan
+	location  string     // the location name the suffix was chosen with
+	full      *fullSetup // what the Full rows decided; nil for Control
 }
 
 func uniqIDs[T ~string](in []T) []T {
@@ -133,8 +136,9 @@ func pathStorable(p string) bool {
 	return true
 }
 
-// buildPlan reads reality and decides. It changes nothing. Every refusal
-// happens here, before any change.
+// buildPlan reads reality and decides. It changes nothing and stores nothing,
+// not even the name suffix (the apply stores that). Every refusal happens
+// here, before any change.
 func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.ConnectRequest) (*plan, error) {
 	d := e.store.Get()
 	if d.BaseURL == "" {
@@ -162,19 +166,27 @@ func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.Connect
 	for _, c := range req.ConfirmRisky {
 		confirm[c] = true
 	}
-	replace := map[api.AssistantID]bool{}
-	for _, r := range req.ReplaceForeign {
-		replace[r] = true
+	// replace_foreign is accepted and ignored: a connection that is not ours is
+	// never replaced, ours is added beside it under its own name (design 5.18).
+	location := ""
+	e.mu.Lock()
+	if e.facts != nil {
+		location = e.facts.LocationName
 	}
-	p := &plan{base: base, kept: map[string]bool{}, byID: map[string]assistants.Assistant{}}
+	e.mu.Unlock()
+	suffix := planSuffix(d, base, location, e.itemTaken(base))
+	entryName := assistants.ServerName + suffix
+	p := &plan{base: base, kept: map[string]bool{}, byID: map[string]assistants.Assistant{}, entryName: entryName, suffix: suffix, location: location}
+	// only what the program wrote for THIS Home Assistant is its own here (design 5.18)
+	ownedEntries := ownedNames(d, base)
 
 	// 1. assistants: available, storable, and foreign entries confirmed
 	all := map[string]assistants.Assistant{}
 	for _, a := range e.assistantList() {
 		all[a.ID] = a
 	}
-	owned := ownedPaths(d)
 	infos := map[string]entryInfo{}
+	beside := map[string]bool{} // the file holds a plain "homeassistant" entry next to which ours is added
 	for _, id := range req.Assistants {
 		a, ok := all[string(id)]
 		if !ok || !a.Supported || !a.Installed || a.ConfigPath == "" {
@@ -183,17 +195,28 @@ func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.Connect
 		if !pathStorable(a.ConfigPath) {
 			return nil, &Error{Key: keyPathNotStorable, Detail: string(id), Status: http.StatusBadRequest}
 		}
-		info, err := e.files.Inspect(a)
+		info, err := e.files.InspectName(a, entryName)
 		if err != nil {
 			ee := mapErr(err)
 			ee.Detail = string(id)
 			return nil, ee
 		}
-		_, mine := owned[a.ConfigPath]
-		if entryState(info, mine) == api.EntryForeign && !replace[id] {
+		mine := ownedEntries[a.ConfigPath+"\x00"+entryName]
+		if entryState(info, mine) == api.EntryForeign {
+			// the chosen name was free when it was chosen; it is not ours now
 			return nil, &Error{Key: assistants.KeyForeignEntry, Detail: string(id), Status: http.StatusBadRequest}
 		}
 		infos[a.ID] = info
+		if suffix != "" {
+			// "your connection that is already there stays": only true when this file has one
+			plain, err := e.files.InspectName(a, assistants.ServerName)
+			if err != nil {
+				ee := mapErr(err)
+				ee.Detail = string(id)
+				return nil, ee
+			}
+			beside[a.ID] = plain.Present
+		}
 		p.byID[a.ID] = a
 		p.verify = append(p.verify, a.ID)
 	}
@@ -287,9 +310,9 @@ func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.Connect
 			return nil, errStateWriteNothing()
 		}
 		existing := ourTokens(tokens, name)
-		_, mine := owned[a.ConfigPath]
+		mine := ownedEntries[a.ConfigPath+"\x00"+entryName]
 		st := entryState(info, mine)
-		keep, keepID, err := e.keepCheck(ctx, s, a, st, info, mcpURL, existing, m.entryID != "")
+		keep, keepID, err := e.keepCheck(ctx, s, a, entryName, st, info, mcpURL, existing, m.entryID != "")
 		if err != nil {
 			return nil, err
 		}
@@ -330,23 +353,30 @@ func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.Connect
 			},
 		})
 		ftext, fdone := "change.config_file.plan", "change.config_file.done"
-		switch st {
-		case api.EntryOurs:
+		cparams := map[string]string{"assistant": displayName(id), "assistant_id": id, "file": a.ConfigPath, "app": appNameOf(id)}
+		switch {
+		case st == api.EntryOurs:
 			ftext = "change.config_file.update.plan"
-		case api.EntryForeign:
-			ftext, fdone = "change.config_file.replace.plan", "change.config_file.replace.done"
+		case beside[id]:
+			ftext, fdone = "change.config_file.add_beside.plan", "change.config_file.add_beside.done"
+			cparams["name"], cparams["address"] = entryName, base
+			if location != "" {
+				cparams["location"] = location
+			} else {
+				ftext, fdone = "change.config_file.add_beside_noloc.plan", "change.config_file.add_beside_noloc.done"
+			}
 		}
+		bes := beside[id]
 		p.changes = append(p.changes, plannedChange{
-			change: api.Change{Kind: api.ChangeConfigFile, Target: a.ConfigPath, Text: ftext,
-				Params: map[string]string{"assistant": displayName(id), "assistant_id": id, "file": a.ConfigPath, "app": appNameOf(id)}},
-			done: fdone,
+			change: api.Change{Kind: api.ChangeConfigFile, Target: a.ConfigPath, Text: ftext, Params: cparams},
+			done:   fdone,
 			run: func(ctx context.Context, r *applyRun) (string, error) {
-				return e.runConfig(ctx, r, a, st, mcpURL)
+				return e.runConfig(ctx, r, a, st, entryName, location, mcpURL, bes)
 			},
 		})
 	}
 	if req.Level == api.LevelFull {
-		rows, setup, err := e.buildFullPlan(ctx, s, d, base, req, tokens)
+		rows, setup, err := e.buildFullPlan(ctx, s, d, base, req, tokens, suffix, location)
 		if err != nil {
 			return nil, err
 		}
@@ -374,12 +404,12 @@ func (e *Engine) buildPlan(ctx context.Context, s homeAssistant, req api.Connect
 // Only a definite refusal (401/403) means "replace"; any other failure of the
 // check fails the plan, so a passing network hiccup never deletes a working
 // token.
-func (e *Engine) keepCheck(ctx context.Context, s homeAssistant, a assistants.Assistant, st api.EntryState,
+func (e *Engine) keepCheck(ctx context.Context, s homeAssistant, a assistants.Assistant, entryName string, st api.EntryState,
 	info entryInfo, mcpURL string, existing []string, mcpPresent bool) (bool, string, error) {
 	if st != api.EntryOurs || info.URL != mcpURL || len(existing) == 0 || !mcpPresent {
 		return false, "", nil
 	}
-	tok := readFileToken(a)
+	tok := readFileTokenNamed(a, entryName)
 	iss := tokenIssuer(tok)
 	if tok == "" || !contains(existing, iss) {
 		return false, "", nil // the file holds no token of ours (hand-edited or rotated)
@@ -479,6 +509,10 @@ func (e *Engine) applyLocked(ctx context.Context, s homeAssistant, req api.Conne
 	if req.PlanID == "" || req.PlanID != p.id {
 		return api.ConnectResult{}, &Error{Key: keyPlanChanged, Status: http.StatusConflict}
 	}
+	// the suffix is stored when it is first used, before any item is written with it
+	if err := e.applySuffix(p.base, p.location, p.suffix, e.itemTaken(p.base)); err != nil {
+		return api.ConnectResult{}, e.fail(err)
+	}
 	r := &applyRun{s: s, base: p.base, tokens: map[string]string{}, tokenAt: map[string]int{},
 		tokenID: map[string]string{}, tokenJ: map[string]string{}, removedOld: map[string]bool{}, createdAt: -1}
 	if p.full != nil {
@@ -541,7 +575,7 @@ func (e *Engine) applyLocked(ctx context.Context, s homeAssistant, req api.Conne
 	for _, id := range p.verify {
 		tok := r.tokens[id]
 		if tok == "" && p.kept[id] {
-			tok = readFileToken(p.byID[id])
+			tok = readFileTokenNamed(p.byID[id], p.entryName)
 		}
 		if tok == "" {
 			res.Verify[id] = api.VerifyResult{OK: false, Error: keyNotAttempted}
@@ -834,32 +868,39 @@ func (e *Engine) rollbackToken(ctx context.Context, r *applyRun, id string) {
 // runConfig writes the assistant's entry with the new token and journals the
 // write. On a write failure the new token is rolled back; if the journal
 // append fails after the write, the write is undone too.
-func (e *Engine) runConfig(ctx context.Context, r *applyRun, a assistants.Assistant, st api.EntryState, mcpURL string) (string, error) {
+func (e *Engine) runConfig(ctx context.Context, r *applyRun, a assistants.Assistant, st api.EntryState, entryName, location, mcpURL string, beside bool) (string, error) {
 	tok := r.tokens[a.ID]
 	if tok == "" {
 		return "", &Error{Key: keyNotAttempted, Status: http.StatusInternalServerError}
 	}
 	opts := writeOptions{Now: e.now()}
-	switch st {
-	case api.EntryOurs:
+	if st == api.EntryOurs {
+		// only ever our own entry for THIS Home Assistant is overwritten: the journal
+		// must say so for this file, this name and this address (design 5.18)
+		if !ownedNames(e.store.Get(), r.base)[a.ConfigPath+"\x00"+entryName] {
+			e.rollbackToken(ctx, r, a.ID)
+			return "", &Error{Key: assistants.KeyForeignEntry, Detail: a.ID, Status: http.StatusConflict}
+		}
 		opts.Replace = true
-	case api.EntryForeign:
-		opts.Replace, opts.KeepPrevious = true, true
 	}
-	wr, err := e.files.Write(a, assistants.Entry{URL: mcpURL, Token: tok}, opts)
+	entry := assistants.Entry{URL: mcpURL, Token: tok}
+	if entryName != assistants.ServerName {
+		entry.Name = entryName
+	}
+	wr, err := e.files.Write(a, entry, opts)
 	if err != nil {
 		e.rollbackToken(ctx, r, a.ID)
 		return "", err
 	}
-	jid, jerr := e.journalConfig(r.base, a, wr, mcpURL)
+	jid, jerr := e.journalConfig(r.base, a, wr, mcpURL, entryName, location, beside)
 	if jerr != nil {
-		if _, rerr := e.files.Remove(a, removeOptions{DropContainer: wr.CreatedContainer, RestoreFrom: wr.PreviousPath, Now: e.now()}); rerr != nil {
+		if _, rerr := e.files.Remove(a, removeOptions{Name: entry.Name, DropContainer: wr.CreatedContainer, RestoreFrom: wr.PreviousPath, Now: e.now()}); rerr != nil {
 			return "", errComp(keyCompConfig)
 		}
 		e.rollbackToken(ctx, r, a.ID)
 		return "", errStateWriteReverted()
 	}
-	info, err := e.files.Inspect(a)
+	info, err := e.files.InspectName(a, entryName)
 	if err != nil || !info.Present || info.URL != mcpURL {
 		// journalled (undo knows the write), token kept with it
 		return jid, &Error{Key: keyConfigNotConfirm, Detail: a.ID, Status: http.StatusInternalServerError}
@@ -871,7 +912,7 @@ func (e *Engine) runConfig(ctx context.Context, r *applyRun, a assistants.Assist
 // the same file holds what the file was before we first touched it: the new
 // entry inherits that, and the earlier one is marked superseded, in the same
 // update.
-func (e *Engine) journalConfig(base string, a assistants.Assistant, wr writeResult, mcpURL string) (string, error) {
+func (e *Engine) journalConfig(base string, a assistants.Assistant, wr writeResult, mcpURL, entryName, location string, beside bool) (string, error) {
 	path := wr.Path
 	if path == "" {
 		path = a.ConfigPath
@@ -879,7 +920,7 @@ func (e *Engine) journalConfig(base string, a assistants.Assistant, wr writeResu
 	d := e.store.Get()
 	created, container, previous := wr.Created, wr.CreatedContainer, wr.PreviousPath
 	for _, j := range d.Journal {
-		if j.Kind != kindConfigFile || j.Undone || j.Undo["path"] != path || j.Undo["superseded"] == "true" {
+		if j.Kind != kindConfigFile || j.Undone || j.Undo["path"] != path || j.Undo["superseded"] == "true" || entryNameOf(j.Undo) != entryName || j.Undo["base_url"] != base {
 			continue
 		}
 		created = j.Undo["created"] == "true"
@@ -893,8 +934,14 @@ func (e *Engine) journalConfig(base string, a assistants.Assistant, wr writeResu
 		params["backup_file"] = wr.BackupPath
 	}
 	text := "change.config_file.done"
-	if wr.PreviousPath != "" {
-		text = "change.config_file.replace.done"
+	if entryName != assistants.ServerName && beside {
+		text = "change.config_file.add_beside.done"
+		params["name"] = entryName
+		if location != "" {
+			params["location"] = location
+		} else {
+			text = "change.config_file.add_beside_noloc.done"
+		}
 	}
 	if previous != "" {
 		params["previous_file"] = previous // also when inherited from an earlier write (m2)
@@ -902,12 +949,13 @@ func (e *Engine) journalConfig(base string, a assistants.Assistant, wr writeResu
 	en := e.newEntry(base, kindConfigFile, path, text, params, map[string]string{
 		"assistant": a.ID, "path": path, "url": mcpURL, "created": boolStr(created),
 		"created_container": boolStr(container), "previous_path": previous,
-		"token_fp": wr.TokenFingerprint, // undo leaves an entry whose token was changed by hand (G2)
+		"token_fp":   wr.TokenFingerprint, // undo leaves an entry whose token was changed by hand (G2)
+		"entry_name": entryName,
 	})
 	return e.appendEntry(en, func(d *state.Data) {
 		for i := range d.Journal {
 			j := &d.Journal[i]
-			if j.Kind == kindConfigFile && !j.Undone && j.Undo["path"] == path && j.Undo["superseded"] != "true" && j.ID != d.Journal[len(d.Journal)-1].ID {
+			if j.Kind == kindConfigFile && !j.Undone && j.Undo["path"] == path && entryNameOf(j.Undo) == entryName && j.Undo["base_url"] == base && j.Undo["superseded"] != "true" && j.ID != d.Journal[len(d.Journal)-1].ID {
 				j.Undo["superseded"] = "true"
 			}
 		}

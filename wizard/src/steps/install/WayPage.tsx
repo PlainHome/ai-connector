@@ -8,7 +8,7 @@ import { Shot, type ShotId } from '../../components/shots/index.ts'
 import { useI18n } from '../../i18n.ts'
 import { safeUrl } from '../../url.ts'
 import { PAGE_HEADING_ATTR } from './focus.ts'
-import { LINK_LABELS, PAGE_TEXTS, UNTRIED, UNTRIED_UNKNOWN, WARN_AFTER_BODY, WARN_BEFORE_BODY } from './texts.ts'
+import { LINK_LABELS, BODY_NOT_ON, PAGE_EXTRA, PAGE_TEXTS, UNTRIED, UNTRIED_UNKNOWN, WARN_AFTER_BODY, WARN_BEFORE_BODY, WARN_NOT_ON } from './texts.ts'
 import { isKnownSystem } from './ways.ts'
 
 const SHOT_IDS: readonly string[] = ['win_smartscreen', 'win_setup', 'hai_choose', 'hai_admin', 'hai_stick', 'hai_done', 'live_disks', 'live_done'] satisfies readonly ShotId[]
@@ -70,8 +70,9 @@ export default function WayPage({ way, page, n, system, links }: Props) {
   // An unknown system counts as untried everywhere: no picture of a screen we have not seen there.
   const triedOn = !page.untried || page.untried.length === 0 ? true : isKnownSystem(system) ? !page.untried.includes(system) : false
   const untried = triedOn ? undefined : (UNTRIED[system] ?? UNTRIED_UNKNOWN)
+  const extras = (PAGE_EXTRA[at] ?? []).filter((x) => !x.systems || x.systems.includes(system))
   const before = WARN_BEFORE_BODY[at]
-  const after = WARN_AFTER_BODY[at]
+  const after = WARN_NOT_ON[at]?.includes(system) ? undefined : WARN_AFTER_BODY[at]
   const linkKey = page.link && LINK_LABELS[page.link] ? page.link : undefined
   const href = linkKey ? safeUrl(links[linkKey as keyof InstallLinksView]) : null
   const releases = page.id === 'download' && way === 'minipc' ? safeUrl(links.installer_releases) : null
@@ -95,7 +96,9 @@ export default function WayPage({ way, page, n, system, links }: Props) {
           </div>
         </div>
       )}
-      <p>{t(texts.body)}</p>
+      {extras.filter((x) => x.first).map((x) => <p key={x.key}>{t(x.key)}</p>)}
+      {!BODY_NOT_ON[at]?.includes(system) && <p>{t(texts.body)}</p>}
+      {extras.filter((x) => !x.first).map((x) => <p key={x.key}>{t(x.key)}</p>)}
       {after && (
         <div className="notice notice-warn">
           <div className="notice-body">
@@ -108,7 +111,7 @@ export default function WayPage({ way, page, n, system, links }: Props) {
           {href ? (
             <a className="btn" href={href} target="_blank" rel="noopener noreferrer">
               {linkKey === 'installer_download' ? <Download /> : <External />}
-              {t(LINK_LABELS[linkKey])}
+              {t(LINK_LABELS[linkKey], { version: links.installer_version ?? '' })}
               <span className="sr-only">{t('ui.common.opens_new_tab')}</span>
             </a>
           ) : (

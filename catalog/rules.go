@@ -3,7 +3,50 @@ package catalog
 import (
 	"io/fs"
 	"regexp"
+	"strings"
 )
+
+var (
+	reSSHName = regexp.MustCompile(`\bha_ssh\b(\.ps1)?`)
+	reURLName = regexp.MustCompile(`\bHA_(URL|TOKEN)\b`)
+)
+
+// forSuffix gives the text the names of one Home Assistant of several: the
+// helper and the variables carry the name suffix ("-cabin" gives ha_ssh_cabin,
+// HA_URL_CABIN), the file name ha_ssh.ps1 stays. The marker <!--multi--> becomes
+// the line about the other helpers when the computer has more than one (others
+// is not empty), and nothing otherwise.
+func (c *Catalog) forSuffix(text, lang string, params map[string]string) string {
+	line := ""
+	if params["others"] != "" {
+		line = c.multiLine(lang)
+	}
+	text = strings.ReplaceAll(text, "<!--multi-->", line)
+	sfx := params["suffix"]
+	if sfx == "" {
+		return text
+	}
+	f := strings.ReplaceAll(sfx, "-", "_")
+	text = reSSHName.ReplaceAllStringFunc(text, func(m string) string {
+		if strings.HasSuffix(m, ".ps1") {
+			return m
+		}
+		return m + f
+	})
+	return reURLName.ReplaceAllStringFunc(text, func(m string) string { return m + strings.ToUpper(f) })
+}
+
+// multiLine is the line of the house rules for a computer with more than one Home Assistant.
+func (c *Catalog) multiLine(lang string) string {
+	b, err := fs.ReadFile(files, "rules/"+lang+"/MULTI.md")
+	if err != nil {
+		b, err = fs.ReadFile(files, "rules/en/MULTI.md")
+		if err != nil {
+			return ""
+		}
+	}
+	return string(b)
+}
 
 var reCondition = regexp.MustCompile(`(?s)<!--(ps|nops)-->(.*?)<!--/(?:ps|nops)-->`)
 
@@ -39,7 +82,7 @@ func (c *Catalog) Rules(lang string, params map[string]string) string {
 		}
 		prefix = c.answerLine(lang)
 	}
-	return prefix + Format(conditional(string(b), params["helper"] != ""), params)
+	return prefix + Format(c.forSuffix(conditional(string(b), params["helper"] != ""), lang, params), params)
 }
 
 // answerLine is the first line of the English rules for a language that has
@@ -120,8 +163,31 @@ func (c *Catalog) GlobalNote(lang string, params map[string]string) string {
 			return ""
 		}
 	}
-	return Format(string(b), params)
+	text := string(b)
+	if params["suffix"] != "" {
+		text = c.namedNote(lang)
+	}
+	return Format(text, params)
 }
+
+// namedNote is the note for a Home Assistant that has a name of its own on this
+// computer: the same two lines, with the location, the address and the name of the
+// assistant's entry ({location}, {address}, {entry}) in the first. Languages without
+// their own use the English one.
+func (c *Catalog) namedNote(lang string) string {
+	b, err := fs.ReadFile(files, "rules/"+lang+"/GLOBAL_NAMED.md")
+	if err != nil {
+		b, err = fs.ReadFile(files, "rules/en/GLOBAL_NAMED.md")
+		if err != nil {
+			return ""
+		}
+	}
+	return string(b)
+}
+
+// NoteAlternatives separates, in a template of GlobalNoteTemplates, the plain note
+// from the note of a named Home Assistant: both are the program's own.
+const NoteAlternatives = "\n<!--or-->\n"
 
 // GlobalNoteTemplates returns the note in every language with {folder} left in
 // place: a block in an instructions file that has one of these shapes is the
@@ -130,7 +196,7 @@ func (c *Catalog) GlobalNoteTemplates() []string {
 	var out []string
 	for _, l := range c.Languages() {
 		if b, err := fs.ReadFile(files, "rules/"+l.Code+"/GLOBAL.md"); err == nil {
-			out = append(out, string(b))
+			out = append(out, strings.TrimRight(string(b), "\n")+NoteAlternatives+strings.TrimRight(c.namedNote(l.Code), "\n"))
 		}
 	}
 	return out

@@ -278,3 +278,27 @@ func RemoveKey(k Key) error {
 	}
 	return first
 }
+
+// DeleteCopyIfSame deletes the dated copy when it is a plain file and the file
+// at path now equals it byte for byte. It reports whether it deleted; a missing
+// file, a link or a difference leaves the copy where it is.
+func DeleteCopyIfSame(path, copyPath string) (bool, error) {
+	for _, p := range []string{path, copyPath} {
+		fi, err := os.Lstat(p)
+		if err != nil || !fi.Mode().IsRegular() {
+			return false, nil
+		}
+	}
+	a, err := os.ReadFile(path)
+	if err != nil {
+		return false, nil
+	}
+	b, err := os.ReadFile(copyPath)
+	if err != nil || !bytes.Equal(a, b) {
+		return false, nil
+	}
+	if err := os.Remove(copyPath); err != nil {
+		return false, err
+	}
+	return true, nil
+}

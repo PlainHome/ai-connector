@@ -157,6 +157,7 @@ sys.stdout.write(base64.b64encode(d).decode('ascii') + '\n')
 type HelperVars struct {
 	ConfigPath  string // the program's own ssh settings file
 	ProfilePath string // the profile file the access key check reads
+	Suffix      string // this Home Assistant's name suffix ("" or "-cabin"): the check reads HA_URL_CABIN, not HA_URL
 }
 
 var reWinPath = regexp.MustCompile(`^[A-Za-z]:\\`)
@@ -205,6 +206,10 @@ func HelperPS1(v HelperVars) (string, error) {
 	if err := checkHelperPath("profile path", v.ProfilePath); err != nil {
 		return "", err
 	}
+	if err := CheckSuffix(v.Suffix); err != nil {
+		return "", err
+	}
+	vs := VarSuffix(v.Suffix)
 	var b strings.Builder
 	b.WriteString(utf8BOM)
 	b.WriteString("# Runs a command on Home Assistant's SSH app with Windows' own OpenSSH client (no Git for Windows needed).\n")
@@ -217,8 +222,8 @@ func HelperPS1(v HelperVars) (string, error) {
 	b.WriteString("  $url = $null; $tok = $null\n")
 	b.WriteString("  try {\n")
 	b.WriteString("    foreach ($l in Get-Content -LiteralPath $haProfile -ErrorAction Stop) {\n")
-	b.WriteString("      if ($l -match '^export HA_URL=\"([^\"]*)\"$') { $url = $Matches[1] }\n")
-	b.WriteString("      elseif ($l -match '^export HA_TOKEN=\"([^\"]*)\"$') { $tok = $Matches[1] }\n")
+	b.WriteString("      if ($l -match '^export HA_URL" + vs + "=\"([^\"]*)\"$') { $url = $Matches[1] }\n")
+	b.WriteString("      elseif ($l -match '^export HA_TOKEN" + vs + "=\"([^\"]*)\"$') { $tok = $Matches[1] }\n")
 	b.WriteString("    }\n")
 	b.WriteString("  } catch { }\n")
 	b.WriteString("  if (-not $url -or -not $tok) { 'access key: no answer'; exit 1 }\n")

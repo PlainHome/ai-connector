@@ -12,6 +12,7 @@ import (
 
 	"github.com/plainhome/ai-connector/internal/api"
 	"github.com/plainhome/ai-connector/internal/assistants"
+	"github.com/plainhome/ai-connector/internal/full"
 	"github.com/plainhome/ai-connector/internal/state"
 )
 
@@ -26,6 +27,14 @@ import (
 //     now chosen: nothing done, ok false with engine.undo_other_host, NOT
 //     marked undone (sign in to that instance to undo it; the entry's
 //     params.address names it);
+//   - "undo everything" (an empty id list) stays with the connected Home
+//     Assistant: a per-machine entry (config_file, profile, ssh_key,
+//     instructions) whose base_url names another instance is left untouched
+//     and reported with engine.undo_other_host, like a Home Assistant part
+//     (design 5.18: another Home Assistant's connection is never removed by
+//     a run for this one). An entry without a base_url (an older version)
+//     is still undone; asked for by id, a per-machine entry is undone
+//     whichever instance is chosen;
 //   - a Home Assistant part with nobody signed in: ok false with
 //     engine.not_signed_in, left for retry;
 //   - the safety backup: never undone (engine.undo_safety_backup when asked);
@@ -34,13 +43,29 @@ import (
 //     with the newer entry.
 //
 // No journal kind mixes a file part and a Home Assistant part: config_file,
-// ssh_key and profile entries are file-only (undone on any instance, with or
-// without sign-in), all other kinds are Home Assistant-only. So an entry is
+// ssh_key, profile and instructions entries are file-only (undone with or
+// without sign-in; by id on any instance, in "undo everything" only for the
+// connected one or when they carry no base_url), all other kinds are Home
+// Assistant-only. So an entry is
 // never "partly undone". The working folder (workdir) is kept like the
 // safety backup: never undone (design 5.2a). The same holds for the copy of
 // the safety backup on this computer (backup_copy).
 var undoable = map[string]bool{kindToken: true, kindConfigFile: true, kindMcpEntry: true, kindMcpScope: true, kindExpose: true, kindBackups: true,
 	kindSSHKey: true, kindSSHApp: true, kindProfile: true, kindInstructions: true}
+
+// otherHost: in "undo everything", j belongs to another Home Assistant than base
+// and is left alone. A per-machine entry without a base_url (an older version)
+// is not counted as another's.
+func otherHost(j state.Entry, base string) bool {
+	b, ok := j.Undo["base_url"]
+	switch {
+	case needsHA(j.Kind):
+		return b != base
+	case perMachine(j.Kind):
+		return ok && b != "" && b != base
+	}
+	return false
+}
 
 func needsHA(kind string) bool {
 	switch kind {
@@ -110,7 +135,7 @@ func (e *Engine) undoLocked(ctx context.Context, ids []string) api.UndoResponse 
 			if j.Undone || !undoable[j.Kind] || j.Undo["superseded"] == "true" {
 				continue
 			}
-			if needsHA(j.Kind) && j.Undo["base_url"] != base {
+			if otherHost(j, base) {
 				// another instance's change: reported, not touched
 				out.Results = append(out.Results, api.UndoResult{ID: j.ID, Error: keyUndoOtherHost})
 				continue
@@ -203,6 +228,8 @@ func (e *Engine) undoLocked(ctx context.Context, ids []string) api.UndoResponse 
 	}
 	e.truthAboutTokens(d, out.Results)
 	e.cleanCopies()
+	e.cleanOwnCopies(d, out.Results)
+	e.clearSuffixes(d, out.Results)
 	_ = e.store.Update(func(d *state.Data) {
 		if d.BaseURL != base {
 			return
@@ -243,9 +270,10 @@ func (e *Engine) truthAboutTokens(before state.Data, results []api.UndoResult) {
 		byID[j.ID] = j
 	}
 	after := e.store.Get()
-	live := func(assistant string) bool {
+	// a token counts for the Home Assistant the config entry belongs to only
+	live := func(assistant, base string) bool {
 		for _, j := range after.Journal {
-			if j.Kind == kindToken && !j.Undone && j.Target == assistant {
+			if j.Kind == kindToken && !j.Undone && j.Target == assistant && (base == "" || j.Undo["base_url"] == "" || j.Undo["base_url"] == base) {
 				return true
 			}
 		}
@@ -254,7 +282,7 @@ func (e *Engine) truthAboutTokens(before state.Data, results []api.UndoResult) {
 	var switchNotes []string
 	for i := range results {
 		j, ok := byID[results[i].ID]
-		if !ok || j.Kind != kindConfigFile || !live(j.Undo["assistant"]) {
+		if !ok || j.Kind != kindConfigFile || !live(j.Undo["assistant"], j.Undo["base_url"]) {
 			continue
 		}
 		switch results[i].Error {
@@ -270,7 +298,7 @@ func (e *Engine) truthAboutTokens(before state.Data, results []api.UndoResult) {
 			switch {
 			case slices.Contains(switchNotes, x.ID) && x.Params["undo_note"] == noteCopiesKept:
 				x.Params["undo_note"] = noteCopiesTokenLive
-			case x.Kind == kindConfigFile && x.Params["undo_note"] == noteCopiesTokenLive && !live(x.Undo["assistant"]):
+			case x.Kind == kindConfigFile && x.Params["undo_note"] == noteCopiesTokenLive && !live(x.Undo["assistant"], x.Undo["base_url"]):
 				// a later undo did cancel the token: the normal note is true now (e)
 				x.Params["undo_note"] = noteCopiesKept
 			}
@@ -307,23 +335,50 @@ func (e *Engine) cleanCopies() {
 		if !found {
 			continue
 		}
-		var copies []string
-		for _, x := range d.Journal {
-			if x.Kind == kindConfigFile && x.Undo["path"] == path && x.Undo["assistant"] == a.ID {
-				for _, c := range []string{x.Params["backup_file"], x.Undo["undo_copy"]} {
-					if c != "" && !slices.Contains(copies, c) {
-						copies = append(copies, c)
-					}
+		type copyRef struct {
+			path string
+			same bool // pre-apply copy: deleted only while the file still equals it
+		}
+		var copies []copyRef
+		add := func(c string, same bool) {
+			if c == "" {
+				return
+			}
+			for _, k := range copies {
+				if k.path == c {
+					return
 				}
 			}
+			copies = append(copies, copyRef{c, same})
+		}
+		prevSuperseded := false // the entry before x in this group was superseded by x
+		for _, x := range d.Journal {
+			if x.Kind != kindConfigFile || x.Undo["path"] != path || x.Undo["assistant"] != a.ID ||
+				entryNameOf(x.Undo) != entryNameOf(j.Undo) || x.Undo["base_url"] != j.Undo["base_url"] {
+				continue
+			}
+			// A write that replaced an earlier write of ours copied a file that
+			// already held our entry (and its token): the old rule. The first
+			// write of a run copied the person's own file: the byte rule.
+			add(x.Params["backup_file"], !prevSuperseded)
+			add(x.Undo["undo_copy"], false)
+			prevSuperseded = x.Undo["superseded"] == "true"
 		}
 		res := result{note: noteCopiesRemoved}
 		for _, c := range copies {
-			if _, err := os.Lstat(c); errors.Is(err, os.ErrNotExist) {
+			if _, err := os.Lstat(c.path); errors.Is(err, os.ErrNotExist) {
 				continue // already gone
 			}
-			if err := e.files.DeleteCopy(a, c); err != nil && res.kept == "" {
-				res = result{note: noteCopiesPartlyKept, kept: c}
+			if fi, err := os.Lstat(c.path); c.same && err == nil && fi.Mode().IsRegular() {
+				if ok, err := full.DeleteCopyIfSame(path, c.path); err != nil || !ok {
+					if res.kept == "" {
+						res = result{note: noteCopyKeptEdited, kept: c.path}
+					}
+				}
+				continue
+			}
+			if err := e.files.DeleteCopy(a, c.path); err != nil && res.kept == "" {
+				res = result{note: noteCopiesPartlyKept, kept: c.path}
 			}
 		}
 		done[j.ID] = res
@@ -355,7 +410,7 @@ func (e *Engine) settle(j state.Entry, note string) error {
 		}
 		for i := range d.Journal {
 			x := &d.Journal[i]
-			if x.Kind == kindConfigFile && !x.Undone && x.Undo["superseded"] == "true" && x.Undo["path"] == j.Undo["path"] {
+			if x.Kind == kindConfigFile && !x.Undone && x.Undo["superseded"] == "true" && x.Undo["path"] == j.Undo["path"] && entryNameOf(x.Undo) == entryNameOf(j.Undo) {
 				x.Undone = true
 			}
 		}
@@ -452,7 +507,12 @@ func (e *Engine) undoConfig(j state.Entry) error {
 		if a.ID != j.Undo["assistant"] || a.ConfigPath != path {
 			continue
 		}
-		info, err := e.files.Inspect(a)
+		name := entryNameOf(j.Undo)
+		removeName := ""
+		if name != assistants.ServerName {
+			removeName = name
+		}
+		info, err := e.files.InspectName(a, removeName)
 		if err != nil {
 			return undoConfigErr(err)
 		}
@@ -475,14 +535,14 @@ func (e *Engine) undoConfig(j state.Entry) error {
 		if prev != "" && !previousOK(path, prev) {
 			prev, note = "", notePreviousMissing
 		}
-		rr, err := e.files.Remove(a, removeOptions{DropContainer: j.Undo["created_container"] == "true",
+		rr, err := e.files.Remove(a, removeOptions{Name: removeName, DropContainer: j.Undo["created_container"] == "true",
 			RestoreFrom: prev, Now: e.now()})
 		var ae *assistants.Error
 		if errors.As(err, &ae) && ae.Key == assistants.KeyPreviousMissing && prev != "" {
 			// the saved entry cannot be read: still remove ours (its token is
 			// revoked by the same undo) and say the user's entry is not back
 			note = notePreviousMissing
-			rr, err = e.files.Remove(a, removeOptions{DropContainer: j.Undo["created_container"] == "true", Now: e.now()})
+			rr, err = e.files.Remove(a, removeOptions{Name: removeName, DropContainer: j.Undo["created_container"] == "true", Now: e.now()})
 		}
 		if err != nil {
 			return undoConfigErr(err)
@@ -597,4 +657,126 @@ func orNever(r string) string {
 		return "never"
 	}
 	return r
+}
+
+// noteCopyKeptEdited: the file is not what it was before this program changed
+// it, so the dated copy of it was kept (params file and kept_copy).
+const noteCopyKeptEdited = "engine.note.copy_kept_edited"
+
+// ownCopyOK: the journalled copy sits beside the file and has the name the
+// program gives a dated copy; the journal is not trusted.
+func ownCopyOK(file, c string) bool {
+	return filepath.IsAbs(c) && filepath.Dir(filepath.Clean(c)) == filepath.Dir(filepath.Clean(file)) &&
+		strings.HasPrefix(filepath.Base(c), filepath.Base(file)+".plainhome-ai-connector-") && strings.HasSuffix(c, ".bak")
+}
+
+// cleanOwnCopies handles the dated copies of ~/.profile and the instruction
+// files: after a successful undo of that item the copy is deleted only if the
+// file now equals it byte for byte. A file that is missing or differs keeps
+// the copy, and the entry's params name it (kept_copy, undo_note). Only the
+// copies of this item (same file, same name suffix, same Home Assistant) are
+// looked at.
+func (e *Engine) cleanOwnCopies(before state.Data, results []api.UndoResult) {
+	byID := map[string]state.Entry{}
+	for _, j := range before.Journal {
+		byID[j.ID] = j
+	}
+	type group struct{ kind, path, suffix, base string }
+	groups := map[group]bool{}
+	for _, r := range results {
+		j, ok := byID[r.ID]
+		if !ok || !r.OK || (j.Kind != kindProfile && j.Kind != kindInstructions) || j.Undo["declined"] == "true" {
+			continue
+		}
+		groups[group{j.Kind, j.Undo["path"], j.Undo["suffix"], j.Undo["base_url"]}] = true
+	}
+	if len(groups) == 0 {
+		return
+	}
+	d := e.store.Get()
+	type outcome struct{ kept string }
+	done := map[string]outcome{}
+	for _, x := range d.Journal {
+		g := group{x.Kind, x.Undo["path"], x.Undo["suffix"], x.Undo["base_url"]}
+		c := x.Params["backup_file"]
+		if !groups[g] || !x.Undone || c == "" || x.Undo["copy_checked"] == "true" {
+			continue
+		}
+		if _, err := os.Lstat(c); errors.Is(err, os.ErrNotExist) {
+			done[x.ID] = outcome{}
+			continue
+		}
+		if ownCopyOK(g.path, c) {
+			if ok, err := full.DeleteCopyIfSame(g.path, c); err == nil && ok {
+				done[x.ID] = outcome{}
+				continue
+			}
+		}
+		done[x.ID] = outcome{kept: c}
+	}
+	if len(done) == 0 {
+		return
+	}
+	_ = e.store.Update(func(d *state.Data) {
+		for k := range d.Journal {
+			x := &d.Journal[k]
+			o, ok := done[x.ID]
+			if !ok {
+				continue
+			}
+			x.Undo["copy_checked"] = "true"
+			if o.kept != "" {
+				if x.Params == nil {
+					x.Params = map[string]string{}
+				}
+				x.Params["kept_copy"] = o.kept
+				if x.Params["undo_note"] == "" {
+					x.Params["undo_note"] = noteCopyKeptEdited
+				}
+			}
+		}
+	})
+}
+
+// clearSuffixes forgets the stored name suffix of a Home Assistant once none
+// of its per-machine items is left, so a later run chooses again. The folder
+// (workdir) is never undone, so it does not hold the suffix.
+func (e *Engine) clearSuffixes(before state.Data, results []api.UndoResult) {
+	bases := map[string]bool{}
+	byID := map[string]state.Entry{}
+	for _, j := range before.Journal {
+		byID[j.ID] = j
+	}
+	for _, r := range results {
+		if j, ok := byID[r.ID]; ok && r.OK && perMachine(j.Kind) {
+			bases[j.Undo["base_url"]] = true
+		}
+	}
+	if len(bases) == 0 {
+		return
+	}
+	_ = e.store.Update(func(d *state.Data) {
+		for b := range bases {
+			if _, ok := d.Suffixes[b]; !ok {
+				continue
+			}
+			left := false
+			for _, j := range d.Journal {
+				if !j.Undone && perMachine(j.Kind) && j.Undo["base_url"] == b {
+					left = true
+				}
+			}
+			if !left {
+				delete(d.Suffixes, b)
+			}
+		}
+	})
+}
+
+func perMachine(kind string) bool {
+	switch kind {
+	case kindConfigFile, kindProfile, kindSSHKey, kindInstructions:
+		return true
+	}
+	return false
 }

@@ -73,9 +73,7 @@
   "change.token.done": "Skapade åtkomstnyckeln ”{name}” för {assistant}.",
   "change.config_file.plan": "Home Assistant-anslutningen kommer att läggas till i {assistant}s inställningsfil, {file}. Allt annat i filen blir kvar. Avsluta {app} helt innan du fortsätter (i Windows menyn File, sedan Quit eller Exit; på en Mac appens meny bredvid äpplet, sedan Quit, eller Command och Q; att stänga fönstret räcker inte), annars kan den ångra den här ändringen.",
   "change.config_file.update.plan": "Home Assistant-anslutningen i {assistant}s inställningsfil, {file}, kommer att få den nya åtkomstnyckeln. En kopia av den gamla filen kommer att sparas först. Avsluta {app} helt innan du fortsätter (i Windows menyn File, sedan Quit eller Exit; på en Mac appens meny bredvid äpplet, sedan Quit, eller Command och Q; att stänga fönstret räcker inte), annars kan den ångra den här ändringen.",
-  "change.config_file.replace.plan": "Den Home Assistant-anslutning som du redan har i {assistant}s inställningsfil, {file}, kommer att ersättas. En kopia av den gamla filen kommer att sparas bredvid den, och Ångra kommer att sätta tillbaka din gamla anslutning. Avsluta {app} helt innan du fortsätter (i Windows menyn File, sedan Quit eller Exit; på en Mac appens meny bredvid äpplet, sedan Quit, eller Command och Q; att stänga fönstret räcker inte), annars kan den ångra den här ändringen.",
   "change.config_file.done": "Lade till Home Assistant i {assistant}s inställningsfil, {file}.",
-  "change.config_file.replace.done": "Ersatte Home Assistant-anslutningen i {assistant}s inställningsfil, {file}. Din gamla anslutning sparas i {previous_file}.",
   "config.invalid_json": "Assistentens inställningsfil har inte en form som det här programmet kan läsa på ett säkert sätt. Ingenting har ändrats. Kontrollera filen, eller lägg till Home Assistant-anslutningen för hand.",
   "config.foreign_entry": "Assistentens inställningsfil har redan en Home Assistant-anslutning som inte det här programmet har gjort. Bekräfta att den får ersättas. Ingenting har ändrats.",
   "config.not_writable": "Det här programmet får inte ändra assistentens inställningsfil. Ingenting har ändrats. Kontrollera filens rättigheter.",
@@ -339,5 +337,10 @@
   "engine.note.folder_again": "En ny arbetsmapp skapades senare. Den nya är den som används.",
   "engine.report_failed": "Rapporten kunde inte sparas. Kontrollera att det går att skriva i din mapp Hämtade filer (Downloads) och försök sedan igen.",
   "engine.report_none": "Det finns ingen sparad rapport att visa än. Spara en först.",
-  "engine.report_folder_failed": "Mappen kunde inte öppnas. Rapporten finns här: {path}"
+  "engine.report_folder_failed": "Mappen kunde inte öppnas. Rapporten finns här: {path}",
+  "change.config_file.add_beside.done": "Lade till en andra anslutning med namnet {name} för {location}. Din tidigare anslutning är oförändrad.",
+  "change.config_file.add_beside.plan": "Din anslutning som redan finns förblir som den är. En andra kommer att läggas till i {file}, med namnet {name}, för {location} på {address}. Avsluta {app} helt innan du fortsätter (i Windows menyn File, sedan Quit eller Exit; på en Mac appens meny bredvid äpplet, sedan Quit, eller Command och Q; att stänga fönstret räcker inte), annars kan den ångra den här ändringen.",
+  "change.config_file.add_beside_noloc.done": "Lade till en andra anslutning med namnet {name}. Din tidigare anslutning är oförändrad.",
+  "change.config_file.add_beside_noloc.plan": "Din anslutning som redan finns förblir som den är. En andra kommer att läggas till i {file}, med namnet {name}, på {address}. Avsluta {app} helt innan du fortsätter (i Windows menyn File, sedan Quit eller Exit; på en Mac appens meny bredvid äpplet, sedan Quit, eller Command och Q; att stänga fönstret räcker inte), annars kan den ångra den här ändringen.",
+  "engine.note.copy_kept_edited": "Den del som programmet lade till i {file} har tagits bort. Filen har ändrats sedan dess, så kopian som programmet gjorde innan sparas som den är: {kept_copy}. Jämför de två och radera kopian när du inte behöver den."
 }

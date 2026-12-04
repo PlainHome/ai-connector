@@ -85,16 +85,19 @@ func TestKitLastFourProof(t *testing.T) {
 	key := r.toKit()
 	ctx := context.Background()
 	last := key[len(key)-4:]
-	for _, c := range []struct {
+	type kitCase struct {
 		in string
 		ok bool
-	}{
-		{"0000", false},
-		{strings.ToLower(last), false}, // exact, the key's own letters
-		{key[len(key)-5 : len(key)-1], false},
-		{" " + last + " ", true}, // spaces around are not part of it
-		{last, true},
-	} {
+	}
+	cases := []kitCase{{"0000", false}}
+	if strings.ToLower(last) != last { // the lowercase form differs only when the last four hold a letter
+		cases = append(cases, kitCase{strings.ToLower(last), false}) // exact, the key's own letters
+	}
+	cases = append(cases,
+		kitCase{key[len(key)-5 : len(key)-1], false},
+		kitCase{" " + last + " ", true}, // spaces around are not part of it
+		kitCase{last, true})
+	for _, c := range cases {
 		r.e.mu.Lock()
 		r.e.kitTries = nil
 		r.e.mu.Unlock()

@@ -1,7 +1,7 @@
 // The last page of every install way: the program looks for the new Home Assistant on the network, shows
 // what it found, and leads on to Find with the chosen address. Shared by the Raspberry Pi, mini PC and
 // virtual machine ways; only the list of things to check after a long wait differs per way.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ApiError } from '../../api/client.ts'
 import type { InstallInstance, InstallWayId } from '../../api/types.ts'
 import ErrorNotice from '../../components/ErrorNotice.tsx'
@@ -18,14 +18,37 @@ export const POLL_MS = 10_000
 /** After this long a short list of things to check is added; the search goes on. */
 export const LONG_WAIT_MS = 30 * 60_000
 
+const RANK: Record<string, number> = { new: 0, old: 2 }
+const rankOf = (i: InstallInstance) => RANK[i.mark ?? ''] ?? 1
+
 function Found({ items, onUse, busy }: { items: InstallInstance[]; onUse: (i: InstallInstance) => void; busy: boolean }) {
   const { t } = useI18n()
+  // The old one asks before it is used: this is the address being asked about.
+  const [asking, setAsking] = useState<string | null>(null)
+  const noRef = useRef<HTMLButtonElement>(null)
+  const useBtns = useRef(new Map<string, HTMLButtonElement | null>())
+  const refocus = useRef<string | null>(null)
+  const uid = useId()
+  useEffect(() => {
+    if (asking) noRef.current?.focus() // the question is announced and "No" is the safe default
+    else if (refocus.current) {
+      // After "No" the row's own button is back: keyboard focus goes to it, not to the top of the page.
+      useBtns.current.get(refocus.current)?.focus()
+      refocus.current = null
+    }
+  }, [asking])
+  // New first, then unmarked, then old (the engine sorts too; this keeps the page right on its own).
+  const sorted = items.map((i, n) => ({ i, n })).sort((a, b) => rankOf(a.i) - rankOf(b.i) || a.n - b.n).map((x) => x.i)
+  // One main button per page: the first new Home Assistant that is ready.
+  const mainUrl = sorted.find((i) => i.mark === 'new' && i.state === 'ready')?.url
   return (
     <ul className="choice-list">
-      {items.map((i) => (
-        <li key={i.url} className="choice">
+      {sorted.map((i) => (
+        <li key={i.url} className={i.mark === 'old' && asking === i.url ? 'choice choice-asking' : 'choice'}>
           <span className="choice-text">
-            <span className="choice-title">{i.name}</span>
+            <span className="choice-title" id={`${uid}-${i.url}`}>{i.name}</span>
+            {i.mark === 'new' && <span className="install-state install-state-new">{t('ui.install.watch.mark_new')}</span>}
+            {i.mark === 'old' && <span className="install-state install-state-old">{t('ui.install.watch.mark_old')}</span>}
             <span className="choice-sub">{i.version ? t('ui.find.instance_detail', { address: i.url, version: i.version }) : i.url}</span>
             <span className={`install-state install-state-${i.state}`}>{t(`ui.install.state.${i.state}`)}</span>
             {i.state === 'preparing' && <span className="field-hint">{t('ui.install.state.preparing_note')}</span>}
@@ -38,12 +61,33 @@ function Found({ items, onUse, busy }: { items: InstallInstance[]; onUse: (i: In
               </LinkOut>
             )}
           </span>
-          {i.state === 'ready' && (
-            <button type="button" className="btn small" onClick={() => onUse(i)} disabled={busy}>
+          {i.state === 'ready' && !(i.mark === 'old' && asking === i.url) && (
+            <button
+              ref={(el) => { useBtns.current.set(i.url, el) }}
+              type="button"
+              className={i.url === mainUrl ? 'btn primary' : 'btn small'}
+              onClick={() => (i.mark === 'old' ? setAsking(i.url) : onUse(i))}
+              disabled={busy}
+            >
               {busy && <Spinner />}
               {t('ui.install.use_this')}
               <span className="sr-only">{i.url}</span>
             </button>
+          )}
+          {i.mark === 'old' && asking === i.url && (
+            <div className="notice notice-info" role="group" aria-labelledby={`${uid}-${i.url}`}>
+              <div className="notice-body">
+                <p className="notice-title">{t('ui.install.watch.ask_old')}</p>
+                <div className="actions start">
+                  <button type="button" className="btn small" onClick={() => { setAsking(null); onUse(i) }} disabled={busy}>
+                    {t('ui.install.watch.ask_yes')}
+                  </button>
+                  <button ref={noRef} type="button" className="btn ghost" onClick={() => { refocus.current = i.url; setAsking(null) }}>
+                    {t('ui.install.watch.ask_no')}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </li>
       ))}

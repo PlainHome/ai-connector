@@ -149,7 +149,7 @@ type located struct {
 	haIdx  int // -1 absent
 }
 
-func locate(raw []byte, path string) (located, error) {
+func locate(raw []byte, path, name string) (located, error) {
 	bad := &Error{KeyInvalidJSON, path}
 	l := located{body: bytes.TrimPrefix(raw, utf8BOM), mcpIdx: -1, haIdx: -1}
 	b := l.body
@@ -181,7 +181,7 @@ func locate(raw []byte, path string) (located, error) {
 			return l, bad
 		}
 		l.mcp = mcp
-		if l.haIdx = mcp.find(ServerName); l.haIdx == -2 {
+		if l.haIdx = mcp.find(name); l.haIdx == -2 {
 			return l, bad
 		}
 	}
@@ -209,11 +209,11 @@ func (l located) haInfo() EntryInfo {
 	return info
 }
 
-func jsonInspect(raw []byte, path string) (EntryInfo, error) {
+func jsonInspect(raw []byte, path, name string) (EntryInfo, error) {
 	if isBlank(raw) {
 		return EntryInfo{}, nil
 	}
-	l, err := locate(raw, path)
+	l, err := locate(raw, path, name)
 	if err != nil {
 		return EntryInfo{}, err
 	}
@@ -344,7 +344,7 @@ func splice(b []byte, from, to int, ins string) []byte {
 
 func freshDoc(id string, e Entry) []byte {
 	st := style{pretty: true, nl: "\n", unit: "  ", colon: ": "}
-	inner := jsonStr(ServerName) + st.colon + renderEntry(id, e, st, st.unit+st.unit)
+	inner := jsonStr(e.name()) + st.colon + renderEntry(id, e, st, st.unit+st.unit)
 	mcp := "{" + st.nl + st.unit + st.unit + inner + st.nl + st.unit + "}"
 	return []byte("{" + st.nl + st.unit + `"mcpServers": ` + mcp + st.nl + "}" + st.nl)
 }
@@ -357,10 +357,14 @@ func jsonApply(raw []byte, exists bool, id string, e Entry, o WriteOptions, path
 	if !exists || isBlank(raw) {
 		return edit{out: append(append([]byte{}, bom...), freshDoc(id, e)...), changed: true, createdContainer: true}, nil
 	}
-	l, err := locate(raw, path)
+	l, err := locate(raw, path, e.name())
 	if err != nil {
 		return edit{}, err
 	}
+	// An existing entry of that name, plain or named, is overwritten only with
+	// Replace: JSON has no marker that says the entry is the program's, and an
+	// entry can appear between the plan and the write (the engine sets Replace
+	// only for an entry its journal holds for this Home Assistant).
 	if l.haIdx >= 0 && !o.Replace {
 		return edit{}, &Error{KeyForeignEntry, path}
 	}
@@ -384,11 +388,11 @@ func jsonApply(raw []byte, exists bool, id string, e Entry, o WriteOptions, path
 		ps := wsBefore(b, pm.keyStart)
 		pos, lead, st, cur := slot(b, l.mcp, indentOf(ps), strings.Contains(ps, "\n"), filePretty, unit)
 		defaultColon(&st)
-		out = splice(b, pos, pos, lead+jsonStr(ServerName)+st.colon+renderEntry(id, e, st, cur))
+		out = splice(b, pos, pos, lead+jsonStr(e.name())+st.colon+renderEntry(id, e, st, cur))
 	default: // create mcpServers in the top-level object
 		pos, lead, st, cur := slot(b, l.root, "", false, false, unit)
 		defaultColon(&st)
-		inner := jsonStr(ServerName) + st.colon + renderEntry(id, e, st, cur+st.unit)
+		inner := jsonStr(e.name()) + st.colon + renderEntry(id, e, st, cur+st.unit)
 		var mcp string
 		if st.pretty {
 			mcp = "{" + st.nl + cur + st.unit + inner + st.nl + cur + "}"
@@ -422,11 +426,11 @@ func cutMember(b []byte, o object, idx int) []byte {
 // drop, an mcpServers left empty is removed too: the caller passes
 // WriteResult.CreatedContainer, so an `mcpServers: {}` that existed before is
 // otherwise left exactly as it was.
-func jsonRemove(raw, previous []byte, drop bool, path string) (edit, error) {
+func jsonRemove(raw, previous []byte, drop bool, path, name string) (edit, error) {
 	if isBlank(raw) {
 		return edit{}, nil
 	}
-	l, err := locate(raw, path)
+	l, err := locate(raw, path, name)
 	if err != nil {
 		return edit{}, err
 	}
@@ -441,13 +445,13 @@ func jsonRemove(raw, previous []byte, drop bool, path string) (edit, error) {
 	if previous != nil {
 		m := l.mcp.members[l.haIdx]
 		out = splice(l.body, m.valStart, m.valEnd, string(bytes.TrimSpace(previous)))
-		if _, err := locate(out, path); err != nil {
+		if _, err := locate(out, path, name); err != nil {
 			return edit{}, &Error{KeyPreviousMissing, path}
 		}
 	} else {
 		out = cutMember(l.body, l.mcp, l.haIdx)
 		if drop && len(l.mcp.members) == 1 {
-			l2, err := locate(out, path)
+			l2, err := locate(out, path, name)
 			if err != nil {
 				return edit{}, err
 			}
@@ -455,4 +459,22 @@ func jsonRemove(raw, previous []byte, drop bool, path string) (edit, error) {
 		}
 	}
 	return edit{out: append(append([]byte{}, bom...), out...), changed: true}, nil
+}
+
+// jsonNames lists the server names inside the top-level mcpServers.
+func jsonNames(raw []byte, path string) ([]string, error) {
+	if isBlank(raw) {
+		return nil, nil
+	}
+	l, err := locate(raw, path, ServerName)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	if l.mcpIdx >= 0 {
+		for _, m := range l.mcp.members {
+			out = append(out, m.key)
+		}
+	}
+	return out, nil
 }

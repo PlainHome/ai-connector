@@ -20,6 +20,10 @@ type ProfileVars struct {
 	Host, URL, Token, KeyPath, User string // KeyPath as the shell sees it, e.g. "$HOME/.ssh/ha"
 	KnownHostsPath                  string // the same way, e.g. "$HOME/.ssh/ha_known_hosts"
 	Port                            int
+	// Suffix names this Home Assistant on a computer that has more than one: ""
+	// (today's names), "-cabin" or "-2". It ends the block's markers; with "-" turned
+	// into "_" (and upper-cased for variables) it ends the function and the variables.
+	Suffix string
 }
 
 // ProfileInfo is what ProfileInspect finds.
@@ -31,6 +35,8 @@ type ProfileInfo struct {
 	// ProfileBlock writes (checked with the same allow-lists), so it is the
 	// program's own, whoever's notes know it.
 	OwnShape bool
+	// URL is the block's HA_URL when the block has the program's own shape.
+	URL string
 }
 
 // ProfileResult is what ProfileWrite did.
@@ -54,6 +60,24 @@ const (
 	endMarker   = "# <<< plainhome-ai-connector"
 )
 
+var reSuffix = regexp.MustCompile(`^(-[a-z0-9]+)+$`)
+
+// CheckSuffix refuses a suffix that could not be written safely into a marker
+// line, a variable or a function name: "" or one or more "-" plus lower-case
+// letters and digits.
+func CheckSuffix(s string) error {
+	if s != "" && !reSuffix.MatchString(s) {
+		return errors.New("the name suffix is not allowed")
+	}
+	return nil
+}
+
+// FuncSuffix is the suffix as it ends the function name: "-cabin" gives "_cabin".
+func FuncSuffix(s string) string { return strings.ReplaceAll(s, "-", "_") }
+
+// VarSuffix is the suffix as it ends the variable names: "-cabin" gives "_CABIN".
+func VarSuffix(s string) string { return strings.ToUpper(FuncSuffix(s)) }
+
 // fingerprint is the first 12 hex characters of the SHA-256 of tok, "" for "":
 // the same value internal/assistants reports for a bearer token.
 func fingerprint(tok string) string {
@@ -73,6 +97,9 @@ var (
 )
 
 func checkValues(v ProfileVars) error {
+	if err := CheckSuffix(v.Suffix); err != nil {
+		return err
+	}
 	for _, c := range []struct {
 		name, val string
 		re        *regexp.Regexp
@@ -100,16 +127,17 @@ func ProfileBlock(v ProfileVars) (string, error) {
 		return "", errors.New("port is out of range")
 	}
 	var b strings.Builder
-	b.WriteString(beginPrefix + " (managed, remove with the wizard's undo)\n")
+	u := VarSuffix(v.Suffix)
+	b.WriteString(beginPrefix + v.Suffix + " (managed, remove with the wizard's undo)\n")
 	b.WriteString("# Access to Home Assistant. Secret: never in git, never in a chat.\n")
-	fmt.Fprintf(&b, "export HA_HOST=%q\n", v.Host)
-	fmt.Fprintf(&b, "export HA_URL=%q\n", v.URL)
-	fmt.Fprintf(&b, "export HA_TOKEN=%q\n", v.Token)
+	fmt.Fprintf(&b, "export HA_HOST%s=%q\n", u, v.Host)
+	fmt.Fprintf(&b, "export HA_URL%s=%q\n", u, v.URL)
+	fmt.Fprintf(&b, "export HA_TOKEN%s=%q\n", u, v.Token)
 	// OpenSSH splits the value of UserKnownHostsFile on white space, so the
 	// value carries its own quotes (OpenSSH honours them): a home folder
 	// with a space in its name still works.
-	fmt.Fprintf(&b, "ha_ssh() { ssh -i %q -p %d -o IdentitiesOnly=yes -o \"UserKnownHostsFile=\\\"%s\\\"\" -o StrictHostKeyChecking=yes \"%s@$HA_HOST\" \"$@\"; }\n", v.KeyPath, v.Port, v.KnownHostsPath, v.User)
-	b.WriteString(endMarker + "\n")
+	fmt.Fprintf(&b, "ha_ssh%s() { ssh -i %q -p %d -o IdentitiesOnly=yes -o \"UserKnownHostsFile=\\\"%s\\\"\" -o StrictHostKeyChecking=yes \"%s@$HA_HOST%s\" \"$@\"; }\n", FuncSuffix(v.Suffix), v.KeyPath, v.Port, v.KnownHostsPath, v.User, u)
+	b.WriteString(endMarker + v.Suffix + "\n")
 	return b.String(), nil
 }
 
@@ -128,7 +156,14 @@ type loc struct {
 	noNL       bool
 }
 
-func findBlock(raw []byte) (l loc, found bool, err error) {
+// isBegin: line opens the block of this suffix (the marker, then the end of the
+// line or a space: "-cabin" is not a block of the plain name).
+func isBegin(line, suffix string) bool {
+	rest, ok := strings.CutPrefix(line, beginPrefix+suffix)
+	return ok && (rest == "" || rest[0] == ' ' || rest[0] == '\t')
+}
+
+func findBlock(raw []byte, suffix string) (l loc, found bool, err error) {
 	begins, ends := 0, 0
 	endAt := -1
 	pos := 0
@@ -140,12 +175,12 @@ func findBlock(raw []byte) (l loc, found bool, err error) {
 		}
 		line := strings.TrimSuffix(string(raw[pos:lineEnd]), "\r")
 		switch {
-		case strings.HasPrefix(line, beginPrefix):
+		case isBegin(line, suffix):
 			begins++
 			if begins == 1 {
 				l.start = pos
 			}
-		case strings.TrimRight(line, " \t") == endMarker:
+		case strings.TrimRight(line, " \t") == endMarker+suffix:
 			ends++
 			if begins == 1 && endAt < 0 {
 				endAt = next
@@ -186,89 +221,131 @@ func readProfile(path string) (raw []byte, fi os.FileInfo, err error) {
 	return raw, fi, nil
 }
 
-func tokenOf(block []byte) string {
+func tokenOf(block []byte, suffix string) string {
 	for _, line := range strings.Split(string(block), "\n") {
 		line = strings.TrimSuffix(line, "\r")
-		if rest, ok := strings.CutPrefix(line, `export HA_TOKEN="`); ok {
+		if rest, ok := strings.CutPrefix(line, `export HA_TOKEN`+VarSuffix(suffix)+`="`); ok {
 			return strings.TrimSuffix(rest, `"`)
 		}
 	}
 	return ""
 }
 
-var (
-	reLineHost  = regexp.MustCompile(`^export HA_HOST="([^"\\$` + "`" + `]*)"$`)
-	reLineURL   = regexp.MustCompile(`^export HA_URL="([^"\\$` + "`" + `]*)"$`)
-	reLineToken = regexp.MustCompile(`^export HA_TOKEN="([^"\\$` + "`" + `]*)"$`)
-	reLineSSH   = regexp.MustCompile(`^ha_ssh\(\) \{ ssh -i "([^"]+)" -p ([0-9]+) -o IdentitiesOnly=yes -o "UserKnownHostsFile=\\"([^"]+)\\"" -o StrictHostKeyChecking=yes "([^"@]+)@\$HA_HOST" "\$@"; \}$`)
-)
+// lineRes are the patterns of the block's lines for one suffix.
+func lineRes(suffix string) (host, url, token, ssh *regexp.Regexp) {
+	u, f := VarSuffix(suffix), FuncSuffix(suffix)
+	val := `="([^"\\$` + "`" + `]*)"$`
+	host = regexp.MustCompile(`^export HA_HOST` + u + val)
+	url = regexp.MustCompile(`^export HA_URL` + u + val)
+	token = regexp.MustCompile(`^export HA_TOKEN` + u + val)
+	ssh = regexp.MustCompile(`^ha_ssh` + f + `\(\) \{ ssh -i "([^"]+)" -p ([0-9]+) -o IdentitiesOnly=yes -o "UserKnownHostsFile=\\"([^"]+)\\"" -o StrictHostKeyChecking=yes "([^"@]+)@\$HA_HOST` + u + `" "\$@"; \}$`)
+	return
+}
 
 // blockHasOwnShape reports whether block (markers included) is what
 // ProfileBlock writes for some set of values that pass the allow-lists. The
 // first line only has to begin with the marker (earlier builds worded the rest
 // differently); every other line must match exactly.
-func blockHasOwnShape(block []byte) bool {
+func blockHasOwnShape(block []byte, suffix string) bool {
+	_, ok := blockOwnVars(block, suffix)
+	return ok
+}
+
+// blockOwnVars is blockHasOwnShape that also returns the values read (the token
+// cleared).
+func blockOwnVars(block []byte, suffix string) (ProfileVars, bool) {
+	reHost, reURL, reToken, reSSH := lineRes(suffix)
 	n := strings.TrimSuffix(strings.ReplaceAll(string(block), "\r\n", "\n"), "\n")
 	lines := strings.Split(n, "\n")
 	if len(lines) != 7 {
-		return false
+		return ProfileVars{}, false
 	}
-	var v ProfileVars
-	m := reLineHost.FindStringSubmatch(lines[2])
+	v := ProfileVars{Suffix: suffix}
+	m := reHost.FindStringSubmatch(lines[2])
 	if m == nil {
-		return false
+		return ProfileVars{}, false
 	}
 	v.Host = m[1]
-	if m = reLineURL.FindStringSubmatch(lines[3]); m == nil {
-		return false
+	if m = reURL.FindStringSubmatch(lines[3]); m == nil {
+		return ProfileVars{}, false
 	}
 	v.URL = m[1]
-	if m = reLineToken.FindStringSubmatch(lines[4]); m == nil {
-		return false
+	if m = reToken.FindStringSubmatch(lines[4]); m == nil {
+		return ProfileVars{}, false
 	}
 	v.Token = m[1]
-	if m = reLineSSH.FindStringSubmatch(lines[5]); m == nil {
-		return false
+	if m = reSSH.FindStringSubmatch(lines[5]); m == nil {
+		return ProfileVars{}, false
 	}
 	v.KeyPath, v.KnownHostsPath, v.User = m[1], m[3], m[4]
 	port := 0
 	if _, err := fmt.Sscanf(m[2], "%d", &port); err != nil {
-		return false
+		return ProfileVars{}, false
 	}
 	v.Port = port
 	want, err := ProfileBlock(v)
 	if err != nil {
-		return false
+		return ProfileVars{}, false
 	}
 	wl := strings.Split(strings.TrimSuffix(want, "\n"), "\n")
-	if !strings.HasPrefix(lines[0], beginPrefix) {
-		return false
+	if !isBegin(lines[0], suffix) {
+		return ProfileVars{}, false
 	}
 	for i := 1; i < 7; i++ {
 		if lines[i] != wl[i] {
-			return false
+			return ProfileVars{}, false
 		}
 	}
-	return true
+	v.Token = ""
+	return v, true
 }
 
-// ProfileInspect reports whether the file and the block exist and the
-// fingerprint of the token in the block. A damaged block is an error.
-func ProfileInspect(path string) (ProfileInfo, error) {
+// ProfileDefines reports whether the file defines the function ha_ssh<suffix> or
+// the variable HA_TOKEN<suffix> on a line of its own, outside the block of this
+// suffix (a block of the program is looked at separately). A missing file, a link
+// or a damaged block defines nothing here: the plan reports those itself.
+func ProfileDefines(path, suffix string) bool {
+	raw, fi, err := readProfile(path)
+	if err != nil || fi == nil {
+		return false
+	}
+	if l, found, err := findBlock(raw, suffix); err != nil {
+		return false
+	} else if found {
+		raw = append(append([]byte{}, raw[:l.start]...), raw[l.end:]...)
+	}
+	reFunc := regexp.MustCompile(`^\s*(function\s+ha_ssh` + FuncSuffix(suffix) + `\b|ha_ssh` + FuncSuffix(suffix) + `\s*\(\s*\))`)
+	reVar := regexp.MustCompile(`^\s*(export\s+)?HA_TOKEN` + VarSuffix(suffix) + `=`)
+	for _, line := range strings.Split(string(raw), "\n") {
+		if reFunc.MatchString(line) || reVar.MatchString(line) {
+			return true
+		}
+	}
+	return false
+}
+
+// ProfileInspect reports on the plain block (suffix ""); see ProfileInspectFor.
+func ProfileInspect(path string) (ProfileInfo, error) { return ProfileInspectFor(path, "") }
+
+// ProfileInspectFor reports whether the file and the block of this suffix exist
+// and the fingerprint of the token in the block. A damaged block is an error.
+func ProfileInspectFor(path, suffix string) (ProfileInfo, error) {
 	raw, fi, err := readProfile(path)
 	if err != nil || fi == nil {
 		return ProfileInfo{}, err
 	}
 	info := ProfileInfo{Exists: true}
-	l, found, err := findBlock(raw)
+	l, found, err := findBlock(raw, suffix)
 	if err != nil {
 		return info, err
 	}
 	if found {
 		info.HasBlock = true
-		info.TokenFingerprint = fingerprint(tokenOf(raw[l.start:l.end]))
+		info.TokenFingerprint = fingerprint(tokenOf(raw[l.start:l.end], suffix))
 		info.BlockFingerprint = blockFingerprint(raw[l.start:l.end])
-		info.OwnShape = blockHasOwnShape(raw[l.start:l.end])
+		if v, ok := blockOwnVars(raw[l.start:l.end], suffix); ok {
+			info.OwnShape, info.URL = true, v.URL
+		}
 	}
 	return info, nil
 }
@@ -287,7 +364,7 @@ func ProfileWrite(path string, v ProfileVars, now time.Time) (ProfileResult, err
 	if err != nil {
 		return ProfileResult{}, err
 	}
-	l, found, err := findBlock(raw)
+	l, found, err := findBlock(raw, v.Suffix)
 	if err != nil {
 		return ProfileResult{}, err
 	}
@@ -336,11 +413,17 @@ func ProfileWrite(path string, v ProfileVars, now time.Time) (ProfileResult, err
 // the block in the file has another fingerprint (the user edited it), nothing
 // is changed and ErrChanged is returned.
 func ProfileRemove(path string, deleteIfEmpty bool, expect string, now time.Time) (bool, error) {
+	return ProfileRemoveFor(path, "", deleteIfEmpty, expect, now)
+}
+
+// ProfileRemoveFor is ProfileRemove for the block of one suffix; the blocks of
+// other Home Assistants are not touched.
+func ProfileRemoveFor(path, suffix string, deleteIfEmpty bool, expect string, now time.Time) (bool, error) {
 	raw, fi, err := readProfile(path)
 	if err != nil || fi == nil {
 		return false, err
 	}
-	l, found, err := findBlock(raw)
+	l, found, err := findBlock(raw, suffix)
 	if err != nil || !found {
 		return false, err
 	}

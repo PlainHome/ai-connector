@@ -216,7 +216,8 @@
     "name": "homeassistant",
     "url": "http://192.168.1.50",
     "version": "2026.11.2",
-    "state": "onboarding"
+    "state": "onboarding",
+    "mark": ""
   },
   "InstallView": {
     "imager": {
@@ -230,12 +231,14 @@
         "name": "homeassistant",
         "url": "http://192.168.1.50",
         "version": "2026.11.2",
-        "state": "ready"
+        "state": "ready",
+        "mark": ""
       }
     ],
     "way": "minipc",
     "page": 3,
     "links": {
+      "installer_version": "1.0.0-beta.2",
       "installer_download": "https://example.org/download",
       "installer_releases": "https://example.org/releases",
       "secure_boot_guide": "https://example.org/guide",
@@ -335,6 +338,7 @@
     "page": 1
   },
   "InstallLinksView": {
+    "installer_version": "1.0.0-beta.2",
     "installer_download": "https://example.org/download",
     "installer_releases": "https://example.org/releases",
     "secure_boot_guide": "https://example.org/guide",

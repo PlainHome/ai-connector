@@ -3,6 +3,7 @@
 // open the working folder in it, a sentence to copy, what a good answer looks
 // like, then "It worked" or "It did not". Nothing here blocks Finish.
 import { useContext, useMemo, useState } from 'react'
+import type { TryState } from './tryState.ts'
 import type { AssistantId, JournalEntry } from '../api/types.ts'
 import { WizardContext, useApi } from '../context.ts'
 import { useI18n } from '../i18n.ts'
@@ -23,9 +24,13 @@ interface Props {
   entries: JournalEntry[]
   /** Called after "It worked" was recorded: the journal is read again. */
   onRecorded: () => void
+  /** Which card is shown, held by the page (useTryCards), so the page knows in the same render whether
+   * the card's "It worked" is its main button: there is never a moment with two. */
+  tries: TryState
+  /** "It worked" is the page's main button. The page turns it on one render after the card came, once its
+   * own main button is a plain one (TryState.cardShown), so no moment shows two. Left out: main. */
+  main?: boolean
 }
-
-type Status = 'pending' | 'worked' | 'later'
 
 interface CardProps {
   id: AssistantId
@@ -35,10 +40,11 @@ interface CardProps {
   folder: string
   onWorked: () => void
   onLater: () => void
+  main: boolean
 }
 
 /** One assistant's card. The page gives it a key per assistant, so what it keeps (the open list of causes, the copy messages) starts fresh for each. */
-function TryCard({ id, index, total, level, folder, onWorked, onLater }: CardProps) {
+function TryCard({ id, index, total, level, folder, onWorked, onLater, main }: CardProps) {
   const { t, has } = useI18n()
   const client = useApi()
   const wizard = useContext(WizardContext)
@@ -135,7 +141,7 @@ function TryCard({ id, index, total, level, folder, onWorked, onLater }: CardPro
       </Fold>
 
       <div className="actions start try-verdict">
-        <button type="button" className="btn primary" disabled={record.busy} onClick={() => void worked()}>
+        <button type="button" className={main ? 'btn primary' : 'btn'} disabled={record.busy} onClick={() => void worked()}>
           {record.busy ? <Spinner /> : <Check />}
           {t('ui.try.worked')}
         </button>
@@ -177,19 +183,14 @@ function TryCard({ id, index, total, level, folder, onWorked, onLater }: CardPro
   )
 }
 
-export default function TryCards({ ids, level, folder, entries, onRecorded }: Props) {
+export default function TryCards({ ids, level, folder, entries, onRecorded, tries, main = true }: Props) {
   const { t, lang } = useI18n()
   const triedBefore = useMemo(() => {
     const m = new Map<string, string>()
     for (const e of entries) if (e.kind === 'tried' && !e.undone) m.set(e.params.assistant_id ?? e.target, e.time)
     return m
   }, [entries])
-  const [status, setStatus] = useState<Record<string, Status>>({})
-  const [current, setCurrent] = useState<string | null>(null)
-
-  const statusOf = (id: string): Status => status[id] ?? (triedBefore.has(id) ? 'worked' : 'pending')
-  // The card shown: the one the person is on, else the first assistant not tried yet.
-  const shown = current && ids.includes(current as AssistantId) ? current : (ids.find((id) => statusOf(id) === 'pending') ?? null)
+  const { status, setStatus, setCurrent, statusOf, shown } = tries
   const workedRef = useReveal<HTMLParagraphElement>(shown && status[shown] === 'worked' ? shown : null)
 
   if (ids.length === 0) return null
@@ -252,6 +253,7 @@ export default function TryCards({ ids, level, folder, entries, onRecorded }: Pr
             setStatus((s) => ({ ...s, [shown]: 'later' }))
             next(shown)
           }}
+          main={main}
         />
       )}
 

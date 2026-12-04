@@ -25,12 +25,11 @@ func TestPlanIDCoversRequestedAssistants(t *testing.T) {
 	if _, err := r.e.ConnectApply(ctx, req); errKey(t, err) != keyPlanChanged {
 		t.Fatalf("apply with an extra assistant: %v", err)
 	}
-	// the same for confirm_risky and replace_foreign
+	// the same for confirm_risky (replace_foreign is accepted and ignored since 5.18)
 	base := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantClaudeCode}}
 	id0 := must(r.e.ConnectPlan(ctx, base)).PlanID
 	for _, alt := range []api.ConnectRequest{
 		{Assistants: base.Assistants, ConfirmRisky: []string{"lock"}},
-		{Assistants: base.Assistants, ReplaceForeign: []api.AssistantID{api.AssistantAntigravity}},
 		{Assistants: base.Assistants, Expose: []string{"light.hall"}}, // already exposed: no change, still part of the request
 	} {
 		if must(r.e.ConnectPlan(ctx, alt)).PlanID == id0 {

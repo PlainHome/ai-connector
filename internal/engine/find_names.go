@@ -89,7 +89,7 @@ func (e *Engine) discoverNames(ctx context.Context) []namedInstance {
 					if perr == nil {
 						// stored under the address that answered (the same one the search
 						// stores), and shown under the name that led to it
-						res[i] = &namedInstance{api.Instance{Name: name, BaseURL: ha.Canonical("http://" + hp), Addr: hp}, hp}
+						res[i] = &namedInstance{api.Instance{Name: name, BaseURL: ha.Canonical("http://" + hp), Addr: hp, FromName: true}, hp}
 						return
 					}
 				}

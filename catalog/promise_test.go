@@ -727,6 +727,10 @@ func TestPromiseNamesEveryFieldOfTheStateFile(t *testing.T) {
 		"base_how": {"found or typed"}, "install_id": {"names this installation"}, "user": {"fingerprint"},
 		"current": {"Where you are in the wizard"}, "steps": {"Where you are in the wizard"}, "journal": {"list of changes"},
 		"install_way": {"which way you chose"}, "install_page": {"which way you chose"},
+		"suffixes":        {"short ending of the names"},
+		"install_seen":    {"Home Assistants it could see when the install began"},
+		"install_seen_ok": {"Home Assistants it could see when the install began"},
+		"install_new":     {"or saw being set up"},
 	}
 	text := mustLoad(t).Texts("en")["ui.promise.file.state.what"]
 	for _, f := range onDisk {

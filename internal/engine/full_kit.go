@@ -33,9 +33,9 @@ type fullKit struct {
 	removeKey        func(k full.Key) error
 	writeKnownHosts  func(path, host string, port int, key ssh.PublicKey) error
 	removeKnownHosts func(path string) error
-	profileInspect   func(path string) (full.ProfileInfo, error)
+	profileInspect   func(path, suffix string) (full.ProfileInfo, error)
 	profileWrite     func(path string, v full.ProfileVars, now time.Time) (full.ProfileResult, error)
-	profileRemove    func(path string, deleteIfEmpty bool, expect string, now time.Time) (bool, error)
+	profileRemove    func(path, suffix string, deleteIfEmpty bool, expect string, now time.Time) (bool, error)
 	workdirState     func(path string) (full.DirState, error)
 	untar            func(r io.Reader, dest string, maxBytes int64) (full.UntarStats, error)
 	writeGitignore   func(dir string) error
@@ -49,9 +49,9 @@ type fullKit struct {
 	renameFolder     func(from, to string) error
 	removeFolder     func(path string) error
 	instrWritable    func(path string) bool
-	instrInspect     func(path string, templates []string) (full.InstructionsInfo, error)
+	instrInspect     func(path, suffix string, templates []string) (full.InstructionsInfo, error)
 	instrWrite       func(path, body string, now time.Time) (full.InstructionsResult, error)
-	instrRemove      func(path string, deleteIfEmpty bool, expect string, templates []string, now time.Time) (bool, error)
+	instrRemove      func(path, suffix string, deleteIfEmpty bool, expect string, templates []string, now time.Time) (bool, error)
 	dial             func(ctx context.Context, o sshx.DialOptions) (sshClient, error)
 	// xcodeSelect succeeds when the command line developer tools are
 	// installed (macOS only; git is then the real one, not the shim)
@@ -65,9 +65,9 @@ func realKit() fullKit {
 		removeKey:        full.RemoveKey,
 		writeKnownHosts:  full.WriteKnownHosts,
 		removeKnownHosts: full.RemoveKnownHosts,
-		profileInspect:   full.ProfileInspect,
+		profileInspect:   full.ProfileInspectFor,
 		profileWrite:     full.ProfileWrite,
-		profileRemove:    full.ProfileRemove,
+		profileRemove:    full.ProfileRemoveFor,
 		workdirState:     full.WorkdirState,
 		untar:            full.Untar,
 		writeGitignore:   full.WriteGitignore,
@@ -81,9 +81,9 @@ func realKit() fullKit {
 		renameFolder:     os.Rename,
 		removeFolder:     removeFolderClearingReadOnly,
 		instrWritable:    full.InstructionsWritable,
-		instrInspect:     full.InstructionsInspect,
+		instrInspect:     full.InstructionsInspectFor,
 		instrWrite:       full.InstructionsWrite,
-		instrRemove:      full.InstructionsRemove,
+		instrRemove:      full.InstructionsRemoveFor,
 		xcodeSelect:      xcodeSelectP,
 		dial: func(ctx context.Context, o sshx.DialOptions) (sshClient, error) {
 			c, err := sshx.Dial(ctx, o)

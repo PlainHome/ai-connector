@@ -117,17 +117,18 @@ func (e *Engine) buildReport() string {
 	line("== The wizard")
 	line("Current step: %s", st.Current)
 	// The installation way and page: ids from the catalogue, nothing else.
-	installWay, installPage, installPages := "", "", 0
+	installWay, installPage, installPages, installNumber := "", "", 0, 0
 	if c, err := installCatalog(); err == nil {
-		if id, n := installPageID(c, d.InstallWay, d.InstallPage); id != "" {
-			installWay, installPage, installPages = d.InstallWay, id, n
+		if id, _ := installPageID(c, d.InstallWay, d.InstallPage); id != "" {
+			installWay, installPage = d.InstallWay, id
+			installNumber, installPages = installPageNumber(c, env.GOOS, d.InstallWay, d.InstallPage)
 		}
 	}
 	if installWay == "" {
 		line("Installation way: none chosen")
 	} else {
 		line("Installation way: %s", installWay)
-		line("Installation page: %s (%d of %d)", installPage, d.InstallPage+1, installPages)
+		line("Installation page: %s (%d of %d)", installPage, installNumber, installPages)
 	}
 	line("Signed in to Home Assistant: %v", st.SignedIn)
 	if st.BaseURL != "" {
@@ -148,6 +149,10 @@ func (e *Engine) buildReport() string {
 	}
 	sort.Slice(ids, func(i, j int) bool { return stepIndex(api.StepID(ids[i])) < stepIndex(api.StepID(ids[j])) })
 	for _, id := range ids {
+		if api.StepID(id) == api.StepBackups && st.Steps[api.StepID(id)] == api.StatusSkipped {
+			line("Step %s: skipped by the person", id) // the page's "Skip" button; no other path skips it
+			continue
+		}
 		line("Step %s: %s", id, st.Steps[api.StepID(id)])
 	}
 	level, assistants := "not chosen", []string{}

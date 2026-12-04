@@ -9,7 +9,7 @@ briefly, in the language the user writes in, and ask before big steps.
 <!--ps-->  On Windows in PowerShell the way in is `{helper}`: see "On Windows" below.
 <!--/ps--><!--nops-->  On Windows, see "On Windows" below.
 <!--/nops-->- It provides `HA_URL`, `HA_TOKEN` and more, and the function `ha_ssh` (SSH to Home Assistant).
-- Never print a value from `~/.profile`. Test with `echo ${HA_TOKEN:+set}`.
+<!--multi-->- Never print a value from `~/.profile`. Test with `echo ${HA_TOKEN:+set}`.
 - If an access detail is missing: tell the user to run the setup program again. Never ask the user
   to edit `~/.profile` or to paste an access key, and never invent one.
 - Every command that reaches Home Assistant needs the network. If your app runs commands in a sandbox

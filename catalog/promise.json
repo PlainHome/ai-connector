@@ -189,6 +189,10 @@
     "user",
     "current",
     "steps",
+    "suffixes",
+    "install_seen",
+    "install_seen_ok",
+    "install_new",
     "journal"
    ]
   },
@@ -341,15 +345,21 @@
    "paths": {
     "windows": [
      "%USERPROFILE%\\.ssh\\ha",
-     "%USERPROFILE%\\.ssh\\ha.pub"
+     "%USERPROFILE%\\.ssh\\ha.pub",
+     "%USERPROFILE%\\.ssh\\ha-<name>",
+     "%USERPROFILE%\\.ssh\\ha-<name>.pub"
     ],
     "darwin": [
      "~/.ssh/ha",
-     "~/.ssh/ha.pub"
+     "~/.ssh/ha.pub",
+     "~/.ssh/ha-<name>",
+     "~/.ssh/ha-<name>.pub"
     ],
     "linux": [
      "~/.ssh/ha",
-     "~/.ssh/ha.pub"
+     "~/.ssh/ha.pub",
+     "~/.ssh/ha-<name>",
+     "~/.ssh/ha-<name>.pub"
     ]
    }
   },
@@ -359,13 +369,16 @@
    "secret": "no",
    "paths": {
     "windows": [
-     "%USERPROFILE%\\.ssh\\ha_known_hosts"
+     "%USERPROFILE%\\.ssh\\ha_known_hosts",
+     "%USERPROFILE%\\.ssh\\ha-<name>_known_hosts"
     ],
     "darwin": [
-     "~/.ssh/ha_known_hosts"
+     "~/.ssh/ha_known_hosts",
+     "~/.ssh/ha-<name>_known_hosts"
     ],
     "linux": [
-     "~/.ssh/ha_known_hosts"
+     "~/.ssh/ha_known_hosts",
+     "~/.ssh/ha-<name>_known_hosts"
     ]
    }
   },
@@ -375,7 +388,8 @@
    "secret": "no",
    "paths": {
     "windows": [
-     "%USERPROFILE%\\.ssh\\ha_ssh_config"
+     "%USERPROFILE%\\.ssh\\ha_ssh_config",
+     "%USERPROFILE%\\.ssh\\ha-<name>_ssh_config"
     ],
     "darwin": [],
     "linux": []
@@ -463,13 +477,16 @@
    "secret": "ha_config",
    "paths": {
     "windows": [
-     "%USERPROFILE%\\ha-config\\"
+     "%USERPROFILE%\\ha-config\\",
+     "%USERPROFILE%\\ha-config-<name>\\"
     ],
     "darwin": [
-     "~/ha-config/"
+     "~/ha-config/",
+     "~/ha-config-<name>/"
     ],
     "linux": [
-     "~/ha-config/"
+     "~/ha-config/",
+     "~/ha-config-<name>/"
     ]
    }
   },
@@ -480,13 +497,17 @@
    "paths": {
     "windows": [
      "%USERPROFILE%\\ha-config\\ha_ssh.ps1",
-     "%USERPROFILE%\\ha-config\\ws.py"
+     "%USERPROFILE%\\ha-config\\ws.py",
+     "%USERPROFILE%\\ha-config-<name>\\ha_ssh.ps1",
+     "%USERPROFILE%\\ha-config-<name>\\ws.py"
     ],
     "darwin": [
-     "~/ha-config/ws.py"
+     "~/ha-config/ws.py",
+     "~/ha-config-<name>/ws.py"
     ],
     "linux": [
-     "~/ha-config/ws.py"
+     "~/ha-config/ws.py",
+     "~/ha-config-<name>/ws.py"
     ]
    }
   },

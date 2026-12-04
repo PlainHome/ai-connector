@@ -21,6 +21,16 @@ const (
 	EndMarker   = "# <<< plainhome-ai-connector"
 )
 
+// MarkersFor returns the marker lines of the block named name. The plain name
+// keeps the original markers; any other name gets its own, so several blocks of
+// ours can sit in one file.
+func MarkersFor(name string) (string, string) {
+	if name == ServerName {
+		return BeginMarker, EndMarker
+	}
+	return BeginMarker + " [" + name + "]", EndMarker + " [" + name + "]"
+}
+
 type tline struct {
 	text string // without terminator
 	eol  string // "\n", "\r\n" or "" (last line without terminator)
@@ -397,9 +407,9 @@ func stringValue(v string) string {
 // the forms this package writes or a person typically writes:
 // http_headers = { Authorization = "…" }, http_headers.Authorization = "…",
 // or Authorization = "…" under [mcp_servers.homeassistant.http_headers].
-func authValue(table []string, st stmt) (string, bool) {
+func authValue(table []string, st stmt, name string) (string, bool) {
 	switch {
-	case eqPath(table, "mcp_servers", ServerName) && eqPath(st.path, "http_headers"):
+	case eqPath(table, "mcp_servers", name) && eqPath(st.path, "http_headers"):
 		v := st.valLine
 		i := strings.Index(v, "Authorization")
 		if i < 0 {
@@ -410,14 +420,15 @@ func authValue(table []string, st stmt) (string, bool) {
 			return "", false
 		}
 		return stringValue(rest[1:]), true
-	case eqPath(table, "mcp_servers", ServerName) && eqPath(st.path, "http_headers", "Authorization"),
-		eqPath(table, "mcp_servers", ServerName, "http_headers") && eqPath(st.path, "Authorization"):
+	case eqPath(table, "mcp_servers", name) && eqPath(st.path, "http_headers", "Authorization"),
+		eqPath(table, "mcp_servers", name, "http_headers") && eqPath(st.path, "Authorization"):
 		return stringValue(st.valLine), true
 	}
 	return "", false
 }
 
-func scanTOML(s, path string) (*tscan, error) {
+func scanTOML(s, path, name string) (*tscan, error) {
+	beginMarker, endMarker := MarkersFor(name)
 	bad := &Error{KeyUnsupportedShape, path}
 	if strings.Contains(strings.ReplaceAll(s, "\r\n", ""), "\r") {
 		return nil, bad
@@ -434,10 +445,10 @@ func scanTOML(s, path string) (*tscan, error) {
 			continue
 		}
 		switch strings.TrimRight(ls[st.start].text, " \t") {
-		case BeginMarker:
+		case beginMarker:
 			nb++
 			c.bs = st.start
-		case EndMarker:
+		case endMarker:
 			ne++
 			c.be = st.start
 		}
@@ -458,7 +469,7 @@ func scanTOML(s, path string) (*tscan, error) {
 			table = st.path
 			tableIsBlock = inBlock(st)
 			if tableIsBlock {
-				if st.array || !eqPath(st.path, "mcp_servers", ServerName) {
+				if st.array || !eqPath(st.path, "mcp_servers", name) {
 					return nil, bad
 				}
 				sawBlockHeader = true
@@ -467,21 +478,21 @@ func scanTOML(s, path string) (*tscan, error) {
 			if st.array && eqPath(st.path, "mcp_servers") {
 				return nil, bad
 			}
-			if hasPrefix(st.path, "mcp_servers", ServerName) {
+			if hasPrefix(st.path, "mcp_servers", name) {
 				if st.array {
 					return nil, bad
 				}
 				foreignHdr = append(foreignHdr, i)
 			}
 		case kKV:
-			if auth, ok := authValue(table, st); ok {
+			if auth, ok := authValue(table, st, name); ok {
 				if inBlock(st) {
 					c.blockAuth = auth
 				} else if c.foreAuth == "" {
 					c.foreAuth = auth
 				}
 			}
-			if eqPath(table, "mcp_servers", ServerName) && eqPath(st.path, "url") {
+			if eqPath(table, "mcp_servers", name) && eqPath(st.path, "url") {
 				u := stringValue(st.valLine)
 				if inBlock(st) {
 					c.blockURL = u
@@ -501,7 +512,7 @@ func scanTOML(s, path string) (*tscan, error) {
 			if len(table) == 0 && st.path[0] == "mcp_servers" {
 				return nil, bad // any root-level form: inline, dotted, quoted
 			}
-			if eqPath(table, "mcp_servers") && st.path[0] == ServerName {
+			if eqPath(table, "mcp_servers") && st.path[0] == name {
 				c.inline = true
 			}
 		}
@@ -509,7 +520,7 @@ func scanTOML(s, path string) (*tscan, error) {
 	if len(foreignHdr) > 0 {
 		first, last := foreignHdr[0], foreignHdr[len(foreignHdr)-1]
 		for i := first; i <= last; i++ {
-			if stmts[i].kind == kHeader && !hasPrefix(stmts[i].path, "mcp_servers", ServerName) {
+			if stmts[i].kind == kHeader && !hasPrefix(stmts[i].path, "mcp_servers", name) {
 				return nil, bad // our region would not be contiguous
 			}
 		}
@@ -535,9 +546,9 @@ func splitBOM(raw []byte) (string, string) {
 	return "", s
 }
 
-func tomlInspect(raw []byte, path string) (EntryInfo, error) {
+func tomlInspect(raw []byte, path, name string) (EntryInfo, error) {
 	_, s := splitBOM(raw)
-	c, err := scanTOML(s, path)
+	c, err := scanTOML(s, path, name)
 	if err != nil {
 		return EntryInfo{}, err
 	}
@@ -574,18 +585,19 @@ func tomlStr(s string) string {
 }
 
 func blockText(e Entry) []string {
+	begin, end := MarkersFor(e.name())
 	return []string{
-		BeginMarker,
-		"[mcp_servers." + ServerName + "]",
+		begin,
+		"[mcp_servers." + e.name() + "]",
 		"url = " + tomlStr(e.URL),
 		"http_headers = { Authorization = " + tomlStr("Bearer "+e.Token) + " }",
-		EndMarker,
+		end,
 	}
 }
 
 func tomlApply(raw []byte, e Entry, o WriteOptions, path string) (edit, error) {
 	bom, s := splitBOM(raw)
-	c, err := scanTOML(s, path)
+	c, err := scanTOML(s, path, e.name())
 	if err != nil {
 		return edit{}, err
 	}
@@ -594,7 +606,9 @@ func tomlApply(raw []byte, e Entry, o WriteOptions, path string) (edit, error) {
 		return edit{}, &Error{KeyUnexpectedMarkers, path}
 	}
 	present := c.bs >= 0 || c.rs >= 0 || c.inline
-	if present && !o.Replace {
+	// a named block of ours is the program's own to update; a foreign table
+	// of that name is not
+	if present && !o.Replace && !(e.Name != "" && c.bs >= 0 && c.rs < 0 && !c.inline) {
 		return edit{}, &Error{KeyForeignEntry, path}
 	}
 	if c.inline || (c.rs >= 0 && c.bs >= 0) {
@@ -636,9 +650,9 @@ func tomlApply(raw []byte, e Entry, o WriteOptions, path string) (edit, error) {
 	return ed, nil
 }
 
-func tomlRemove(raw, previous []byte, path string) (edit, error) {
+func tomlRemove(raw, previous []byte, path, name string) (edit, error) {
 	bom, s := splitBOM(raw)
-	c, err := scanTOML(s, path)
+	c, err := scanTOML(s, path, name)
 	if err != nil {
 		return edit{}, err
 	}
@@ -663,7 +677,7 @@ func tomlRemove(raw, previous []byte, path string) (edit, error) {
 		out := joinLines(ls)
 		// the spliced file must be accepted by the lexer and hold exactly one
 		// contiguous homeassistant table run and no block
-		r, err := scanTOML(string(out), path)
+		r, err := scanTOML(string(out), path, name)
 		if err != nil || r.bs >= 0 || r.rs < 0 || r.stray || r.inline {
 			return edit{}, bad
 		}
@@ -713,4 +727,41 @@ func validPreviousTOML(s string) bool {
 		}
 	}
 	return seenHeader
+}
+
+// tomlNames lists the server names under [mcp_servers...], from headers and
+// from inline keys inside the [mcp_servers] table.
+func tomlNames(raw []byte, path string) ([]string, error) {
+	_, str := splitBOM(raw)
+	ls := splitLines(str)
+	stmts, ok := lex(ls)
+	if !ok {
+		return nil, &Error{KeyUnsupportedShape, path}
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(n string) {
+		if !seen[n] {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	var table []string
+	for _, st := range stmts {
+		switch st.kind {
+		case kHeader:
+			table = st.path
+			if len(st.path) >= 2 && st.path[0] == "mcp_servers" {
+				add(st.path[1])
+			}
+		case kKV:
+			if len(table) == 0 && len(st.path) >= 2 && st.path[0] == "mcp_servers" {
+				add(st.path[1])
+			}
+			if eqPath(table, "mcp_servers") && len(st.path) >= 1 {
+				add(st.path[0])
+			}
+		}
+	}
+	return out, nil
 }

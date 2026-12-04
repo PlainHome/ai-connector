@@ -198,9 +198,9 @@ export interface State {
 export interface Instance { name: string; base_url: string; version?: string }
 
 export interface ImagerInfo { installed: boolean; running: boolean; download_url: string; page_url: string }
-export interface InstallInstance { name: string; url: string; version: string; state: InstallState }
+export interface InstallInstance { name: string; url: string; version: string; state: InstallState; mark?: 'new' | 'old' | '' }
 export type InstallWayId = 'pi' | 'minipc' | 'vm'
-export interface InstallLinksView { installer_download: string; installer_releases: string; secure_boot_guide: string; ha_install_guide: string }
+export interface InstallLinksView { installer_version?: string; installer_download: string; installer_releases: string; secure_boot_guide: string; ha_install_guide: string }
 export interface InstallView { imager: ImagerInfo; found: InstallInstance[]; way: InstallWayId | ''; page: number; links: InstallLinksView; system: string }
 export interface InstallPlaceRequest { way: InstallWayId | ''; page: number }
 

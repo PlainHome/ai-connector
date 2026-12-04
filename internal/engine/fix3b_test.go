@@ -153,16 +153,22 @@ func TestNarrowFailureDeleteFailedText(t *testing.T) {
 	}
 }
 
-// m2: an inherited sidecar path fills {previous_file}.
-func TestInheritedPreviousFileParam(t *testing.T) {
-	r, _ := replaceForeignSetup(t)
+// m2 (was: inherited previous_file): a re-run after an entry was added beside a foreign
+// one updates our own named entry; it adds no third entry and keeps no previous copy.
+func TestRerunAfterBesideUpdatesOwnNamedEntry(t *testing.T) {
+	r, gp, _ := besideSetup(t)
 	for id := range r.f.tokens {
 		delete(r.f.tokens, id)
 	}
 	must(r.apply(api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}}))
-	cfgs := journalOf(r, kindConfigFile)
-	if last := cfgs[len(cfgs)-1]; last.Params["previous_file"] == "" {
-		t.Fatalf("inherited previous_file not in params: %+v", last.Params)
+	txt := string(r.readFile(gp))
+	if !strings.Contains(txt, `"homeassistant-cabin"`) || strings.Contains(txt, `"homeassistant-2"`) {
+		t.Fatalf("entries after the re-run:\n%s", txt)
+	}
+	for _, j := range journalOf(r, kindConfigFile) {
+		if j.Params["previous_file"] != "" {
+			t.Fatalf("previous_file in params: %+v", j.Params)
+		}
 	}
 }
 

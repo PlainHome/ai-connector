@@ -369,7 +369,9 @@ describe('Done', () => {
   it('an undo reason gets the entry params, so no {placeholder} is left', async () => {
     const c = fakeClient(makeState('done'))
     const e: JournalEntry = { ...entries[0], params: { name: 'tok-1', address: 'http://other.test:8123' } }
-    c.getJournal.mockResolvedValue({ entries: [e] })
+    // one entry of the connected Home Assistant keeps "Undo everything" offered; the other address's entry is left alone
+    const mine: JournalEntry = { ...entries[0], id: 'j-mine', params: { name: 'tok-2', address: BASE } }
+    c.getJournal.mockResolvedValue({ entries: [e, mine] })
     c.undo.mockResolvedValue({ results: [{ id: 'j1', ok: false, error: 'test.engine.undo.other_host' }] })
     await renderApp(c)
     openFolds()

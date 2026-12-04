@@ -28,6 +28,16 @@ export const isFullLive = (entries: JournalEntry[] | null | undefined, baseUrl: 
 export const forThisHome = (e: JournalEntry, baseUrl: string | undefined): boolean =>
   !e.params?.address || (!!baseUrl && normAddress(e.params.address) === normAddress(baseUrl))
 
+/**
+ * "Undo everything" stays with the Home Assistant this wizard is connected to: an entry made for
+ * another one is left as it is (the engine reports it as engine.undo_other_host). Shown so before
+ * the click, with the same note the engine gives after it.
+ */
+export const otherHomeResults = (entries: JournalEntry[] | null | undefined, baseUrl: string | undefined): UndoResult[] =>
+  undoableEntries(entries ?? [])
+    .filter((e) => !forThisHome(e, baseUrl))
+    .map((e) => ({ id: e.id, ok: false, error: 'engine.undo_other_host' }))
+
 /** The newest entry of a kind that is still in place for this Home Assistant. */
 export const newestLive = (entries: JournalEntry[] | null | undefined, kind: string, baseUrl: string | undefined): JournalEntry | undefined =>
   [...(entries ?? [])].reverse().find((e) => e.kind === kind && !e.undone && forThisHome(e, baseUrl))

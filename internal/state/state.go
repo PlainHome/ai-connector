@@ -38,6 +38,18 @@ type Data struct {
 	Current string            `json:"current"`
 	Steps   map[string]string `json:"steps"`
 	Journal []Entry           `json:"journal"`
+	// Suffixes maps a Home Assistant's address to the name suffix its per-machine
+	// items carry ("", "-cabin", "-2"). Stored by the first apply for that address;
+	// chosen again only while no item of the program carries it and it is taken.
+	Suffixes map[string]string `json:"suffixes,omitempty"`
+	// InstallSeen are the keys of the Home Assistants the program could see when an
+	// install way began; InstallSeenOK is false when that search failed (then nothing
+	// is marked "old" and nothing is "new" just for being absent from it).
+	InstallSeen   []string `json:"install_seen,omitempty"`
+	InstallSeenOK bool     `json:"install_seen_ok,omitempty"`
+	// InstallNew are the keys of the Home Assistants the program saw being set up
+	// (the first-time steps open) during this way: evidence that they are new.
+	InstallNew []string `json:"install_new,omitempty"`
 }
 
 // Entry is one journalled change. Undo holds what undoing needs (ids, previous
@@ -180,6 +192,10 @@ func clone(d Data) Data {
 	for k, v := range d.Steps {
 		out.Steps[k] = v
 	}
+	out.Suffixes = copyMap(d.Suffixes)
+	out.InstallSeen = append([]string(nil), d.InstallSeen...)
+	out.InstallSeenOK = d.InstallSeenOK
+	out.InstallNew = append([]string(nil), d.InstallNew...)
 	for i, e := range d.Journal {
 		e.Params = copyMap(e.Params)
 		e.Undo = copyMap(e.Undo)

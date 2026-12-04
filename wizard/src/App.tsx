@@ -63,7 +63,7 @@ function Root() {
   const [state, setState] = useState<State | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [fatal, setFatal] = useState<ApiError | null>(null)
-  const [choices, setChoices] = useState<Choices>({ assistants: [], replaceForeign: [], access: null, confirmFull: false })
+  const [choices, setChoices] = useState<Choices>({ assistants: [], access: null, confirmFull: false })
   const [stopped, setStopped] = useState(false)
   const [ideaView, setIdeaView] = useState<IdeaView | null>(null)
   const [signinFailed] = useState(readSignInFailed)

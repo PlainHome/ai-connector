@@ -68,7 +68,7 @@ const exposeView = {
       dev('d_coffee', 'Coffee machine', [ent('switch.coffee', 'Coffee machine', { device: 'Coffee machine' })]),
     ] },
     { id: '', name: '', devices: [
-      dev('d_tower', 'Tower', [ent('sensor.tower_cpu', 'Tower CPU', { device: 'Tower' }), ent('sensor.tower_ram', 'Tower memory', { device: 'Tower' })], [ent('sensor.tower_uptime', 'Tower uptime', { diag: true, device: 'Tower' })]),
+      dev('d_titan', 'Titan', [ent('sensor.titan_cpu', 'Titan CPU', { device: 'Titan' }), ent('sensor.titan_ram', 'Titan memory', { device: 'Titan' })], [ent('sensor.titan_uptime', 'Titan uptime', { diag: true, device: 'Titan' })]),
     ] },
   ],
   other: [

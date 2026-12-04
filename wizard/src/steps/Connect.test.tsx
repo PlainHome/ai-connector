@@ -277,7 +277,7 @@ describe('Connect', () => {
             ]),
           ],
         },
-        { id: '', name: '', devices: [dev('d9', 'Tower', [sensor('tower_cpu', 'Tower CPU')])] },
+        { id: '', name: '', devices: [dev('d9', 'Titan', [sensor('titan_cpu', 'Titan CPU')])] },
       ],
       other: [
         { domain: 'fan', risky: false, entities: [ent('fan.a', 'Fan A')] },
@@ -325,7 +325,7 @@ describe('Connect', () => {
       const at = (s: string) => text.indexOf(s)
       expect(at('Kitchen')).toBeGreaterThan(-1)
       expect(at(T('ui.expose.no_room'))).toBeGreaterThan(at('Kitchen'))
-      expect(at(T('ui.expose.other_heading'))).toBeGreaterThan(at('Tower'))
+      expect(at(T('ui.expose.other_heading'))).toBeGreaterThan(at('Titan'))
       expect(at(T('ui.expose.locks_heading'))).toBeGreaterThan(at(T('ui.expose.other_heading')))
       // an unknown kind reads as words, never as the raw id
       expect(screen.getByRole('button', { name: /Air quality/ })).toBeTruthy()
@@ -393,10 +393,10 @@ describe('Connect', () => {
 
     it('says what will be shared as a running total', async () => {
       await atList()
-      // Lamp A is shared; Fridge temperature and Tower CPU are picked for the person: 3 of the 11
+      // Lamp A is shared; Fridge temperature and Titan CPU are picked for the person: 3 of the 11
       expect(screen.getByText(T('ui.expose.total', { n: 3, total: 11 }))).toBeTruthy()
-      open(/^Tower/)
-      fireEvent.click(screen.getByRole('checkbox', { name: /Tower CPU/ }))
+      open(/^Titan/)
+      fireEvent.click(screen.getByRole('checkbox', { name: /Titan CPU/ }))
       expect(screen.getByText(T('ui.expose.total', { n: 2, total: 11 }))).toBeTruthy()
     })
 
@@ -405,17 +405,17 @@ describe('Connect', () => {
       fireEvent.change(screen.getByLabelText(T('ui.expose.search_label')), { target: { value: 'signal' } })
       const box = await screen.findByRole('checkbox', { name: /Fridge signal/ })
       expect(box).toBeTruthy()
-      expect(screen.queryByRole('button', { name: /^Tower/ })).toBeNull()
-      expect(screen.queryByText('Tower CPU')).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Titan/ })).toBeNull()
+      expect(screen.queryByText('Titan CPU')).toBeNull()
       // a device that matches shows all its entries
-      fireEvent.change(screen.getByLabelText(T('ui.expose.search_label')), { target: { value: 'tower' } })
-      expect(await screen.findByRole('checkbox', { name: /Tower CPU/ })).toBeTruthy()
+      fireEvent.change(screen.getByLabelText(T('ui.expose.search_label')), { target: { value: 'titan' } })
+      expect(await screen.findByRole('checkbox', { name: /Titan CPU/ })).toBeTruthy()
       fireEvent.change(screen.getByLabelText(T('ui.expose.search_label')), { target: { value: 'zzz' } })
       expect(await screen.findByText(T('ui.expose.search_none', { query: 'zzz' }))).toBeTruthy()
       // clearing it brings the closed list back
       fireEvent.change(screen.getByLabelText(T('ui.expose.search_label')), { target: { value: '' } })
       await screen.findByRole('button', { name: /^Fridge/ })
-      expect(screen.queryByText('Tower CPU')).toBeNull()
+      expect(screen.queryByText('Titan CPU')).toBeNull()
     })
 
     it('a pick inside a closed device is still sent in the plan request', async () => {

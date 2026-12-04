@@ -15,7 +15,6 @@ import (
 	"github.com/plainhome/ai-connector/internal/api"
 	"github.com/plainhome/ai-connector/internal/assistants"
 	"github.com/plainhome/ai-connector/internal/haws"
-	"github.com/plainhome/ai-connector/internal/state"
 )
 
 // toBackups walks to the backups step with the connect step applied.
@@ -241,8 +240,10 @@ func TestCannotNarrowExistingSaysLeftAlone(t *testing.T) {
 
 // ---------------------------------------------------------------- A1 and undo sentences
 
-func replaceForeignSetup(t *testing.T) (*rig, string) {
+// besideSetup: a foreign "homeassistant" entry, and ours added beside it.
+func besideSetup(t *testing.T) (*rig, string, string) {
 	r := newRig(t)
+	r.f.facts.LocationName = "Cabin"
 	r.toConnect()
 	gp := filepath.Join(r.home, ".gemini/config/mcp_config.json")
 	foreign := strings.Replace(geminiJSON, `"context7": {`, `"homeassistant": {"serverUrl": "http://other:8123/api/mcp"},
@@ -250,51 +251,24 @@ func replaceForeignSetup(t *testing.T) (*rig, string) {
 	if err := os.WriteFile(gp, []byte(foreign), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}, ReplaceForeign: []api.AssistantID{api.AssistantAntigravity}}
+	req := api.ConnectRequest{Assistants: []api.AssistantID{api.AssistantAntigravity}}
 	must(r.apply(req))
-	return r, gp
+	return r, gp, foreign
 }
 
-func TestUndoTellsWhenSavedEntryNotPutBack(t *testing.T) {
-	r, gp := replaceForeignSetup(t)
+func TestUndoAfterBesideWhenOursWasRemovedByHandLeavesTheForeignOne(t *testing.T) {
+	r, gp, foreign := besideSetup(t)
 	// the user removes our entry by hand
-	if err := os.WriteFile(gp, []byte(geminiJSON), 0o600); err != nil {
+	if err := os.WriteFile(gp, []byte(foreign), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cfg := journalOf(r, kindConfigFile)[0]
-	prev := cfg.Params["previous_file"]
 	res := must(r.e.Undo(context.Background(), []string{cfg.ID}))
 	if !res.Results[0].OK {
 		t.Fatalf("undo %+v", res.Results)
 	}
-	if j := journalOf(r, kindConfigFile)[0]; j.Params["undo_note"] != notePreviousNotBack {
-		t.Fatalf("note %q, want %s", j.Params["undo_note"], notePreviousNotBack)
-	}
-	if _, err := os.Stat(prev); err != nil {
-		t.Fatal("the sidecar named in the note is gone")
-	}
-}
-
-func TestUndoRefusesForeignSidecarPath(t *testing.T) {
-	r, gp := replaceForeignSetup(t)
-	cfgEntry := journalOf(r, kindConfigFile)[0]
-	// tamper with the journalled sidecar path
-	_ = r.e.store.Update(func(d *state.Data) {
-		for i := range d.Journal {
-			if d.Journal[i].ID == cfgEntry.ID {
-				d.Journal[i].Undo["previous_path"] = "/etc/passwd"
-			}
-		}
-	})
-	res := must(r.e.Undo(context.Background(), []string{cfgEntry.ID}))
-	if !res.Results[0].OK {
-		t.Fatalf("undo %+v", res.Results)
-	}
-	if j := journalOf(r, kindConfigFile)[0]; j.Params["undo_note"] != notePreviousMissing {
-		t.Fatalf("note %q", j.Params["undo_note"])
-	}
-	if strings.Contains(string(r.readFile(gp)), "/api/mcp\"") && strings.Contains(string(r.readFile(gp)), "192.168.1.20") {
-		t.Fatal("our entry stayed")
+	if got := string(r.readFile(gp)); got != foreign {
+		t.Fatalf("file changed by undo:\n%s", got)
 	}
 }
 

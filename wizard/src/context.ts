@@ -9,7 +9,6 @@ export const useApi = (): ApiClient => useContext(ApiContext)
 /** Choices made in the browser that the engine only sees in ConnectRequest. */
 export interface Choices {
   assistants: AssistantId[]
-  replaceForeign: AssistantId[]
   access: AccessLevel | null
   /** The tick that Full helper needs before Continue. */
   confirmFull: boolean

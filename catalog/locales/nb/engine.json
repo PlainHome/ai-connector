@@ -73,9 +73,7 @@
   "change.token.done": "Laget tilgangsnøkkelen «{name}» for {assistant}.",
   "change.config_file.plan": "Home Assistant-tilkoblingen vil bli lagt til i {assistant}s innstillingsfil, {file}. Alt annet i filen blir stående. Avslutt {app} helt før du fortsetter (på Windows Fil-menyen, deretter Avslutt eller Exit; på en Mac appens meny ved siden av eplet, deretter Avslutt, eller Command og Q; det er ikke nok å lukke vinduet), ellers kan appen oppheve endringen.",
   "change.config_file.update.plan": "Home Assistant-tilkoblingen i {assistant}s innstillingsfil, {file}, vil få den nye tilgangsnøkkelen. En kopi av den gamle filen vil bli lagret først. Avslutt {app} helt før du fortsetter (på Windows Fil-menyen, deretter Avslutt eller Exit; på en Mac appens meny ved siden av eplet, deretter Avslutt, eller Command og Q; det er ikke nok å lukke vinduet), ellers kan appen oppheve endringen.",
-  "change.config_file.replace.plan": "Home Assistant-tilkoblingen du allerede har i {assistant}s innstillingsfil, {file}, vil bli erstattet. En kopi av den gamle filen vil bli lagret ved siden av den, og Angre vil sette den gamle tilkoblingen tilbake. Avslutt {app} helt før du fortsetter (på Windows Fil-menyen, deretter Avslutt eller Exit; på en Mac appens meny ved siden av eplet, deretter Avslutt, eller Command og Q; det er ikke nok å lukke vinduet), ellers kan appen oppheve endringen.",
   "change.config_file.done": "La Home Assistant til i {assistant}s innstillingsfil, {file}.",
-  "change.config_file.replace.done": "Erstattet Home Assistant-tilkoblingen i {assistant}s innstillingsfil, {file}. Din gamle tilkobling er oppbevart i {previous_file}.",
   "config.invalid_json": "Assistentens innstillingsfil er ikke i en form dette programmet kan lese trygt. Ingenting ble endret. Sjekk filen, eller legg til Home Assistant-tilkoblingen for hånd.",
   "config.foreign_entry": "Assistentens innstillingsfil har allerede en Home Assistant-tilkobling som dette programmet ikke har laget. Bekreft at den kan erstattes. Ingenting ble endret.",
   "config.not_writable": "Dette programmet har ikke lov til å endre assistentens innstillingsfil. Ingenting ble endret. Sjekk tillatelsene til filen.",
@@ -339,5 +337,10 @@
   "engine.note.folder_again": "En ny arbeidsmappe ble laget senere. Den nye er den som er i bruk.",
   "engine.report_failed": "Rapporten kunne ikke lagres. Sjekk at det er mulig å skrive til Nedlastinger-mappen din, og prøv så igjen.",
   "engine.report_none": "Det finnes ingen lagret rapport å vise ennå. Lagre en først.",
-  "engine.report_folder_failed": "Mappen kunne ikke åpnes. Rapporten ligger her: {path}"
+  "engine.report_folder_failed": "Mappen kunne ikke åpnes. Rapporten ligger her: {path}",
+  "change.config_file.add_beside.done": "La til en andre tilkobling med navnet {name} for {location}. Den tidligere tilkoblingen din er uendret.",
+  "change.config_file.add_beside.plan": "Tilkoblingen din som allerede finnes, blir som den er. En andre vil bli lagt til i {file}, med navnet {name}, for {location} på {address}. Avslutt {app} helt før du fortsetter (på Windows Fil-menyen, deretter Avslutt eller Exit; på en Mac appens meny ved siden av eplet, deretter Avslutt, eller Command og Q; det er ikke nok å lukke vinduet), ellers kan appen oppheve endringen.",
+  "change.config_file.add_beside_noloc.done": "La til en andre tilkobling med navnet {name}. Den tidligere tilkoblingen din er uendret.",
+  "change.config_file.add_beside_noloc.plan": "Tilkoblingen din som allerede finnes, blir som den er. En andre vil bli lagt til i {file}, med navnet {name}, på {address}. Avslutt {app} helt før du fortsetter (på Windows Fil-menyen, deretter Avslutt eller Exit; på en Mac appens meny ved siden av eplet, deretter Avslutt, eller Command og Q; det er ikke nok å lukke vinduet), ellers kan appen oppheve endringen.",
+  "engine.note.copy_kept_edited": "Delen programmet la til i {file}, ble fjernet. Filen er endret siden, så kopien programmet laget før, beholdes som den er: {kept_copy}. Sammenlign de to, og slett kopien når du ikke trenger den."
 }

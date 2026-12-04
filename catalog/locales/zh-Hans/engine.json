@@ -73,9 +73,7 @@
   "change.token.done": "已为 {assistant} 创建访问密钥“{name}”。",
   "change.config_file.plan": "将把 Home Assistant 连接添加到 {assistant} 的设置文件 {file} 中。文件中的其他内容都会保留。继续之前，请完全退出 {app}（在 Windows 上是 File 菜单，然后 Quit 或 Exit；在 Mac 上是苹果图标旁边的应用菜单，然后 Quit，或 Command 和 Q；仅仅关闭窗口是不够的），否则它可能会撤销这项更改。",
   "change.config_file.update.plan": "{assistant} 的设置文件 {file} 中的 Home Assistant 连接将换上新的访问密钥。将先保存一份旧文件的副本。继续之前，请完全退出 {app}（在 Windows 上是 File 菜单，然后 Quit 或 Exit；在 Mac 上是苹果图标旁边的应用菜单，然后 Quit，或 Command 和 Q；仅仅关闭窗口是不够的），否则它可能会撤销这项更改。",
-  "change.config_file.replace.plan": "{assistant} 的设置文件 {file} 中您已有的 Home Assistant 连接将被替换。将在旁边保存一份旧文件的副本，撤销时将把您原来的连接放回去。继续之前，请完全退出 {app}（在 Windows 上是 File 菜单，然后 Quit 或 Exit；在 Mac 上是苹果图标旁边的应用菜单，然后 Quit，或 Command 和 Q；仅仅关闭窗口是不够的），否则它可能会撤销这项更改。",
   "change.config_file.done": "已把 Home Assistant 添加到 {assistant} 的设置文件 {file} 中。",
-  "change.config_file.replace.done": "已替换 {assistant} 的设置文件 {file} 中的 Home Assistant 连接。您原来的连接保存在 {previous_file} 中。",
   "config.invalid_json": "助手的设置文件的格式，本程序无法安全地读取。没有更改任何内容。请检查该文件，或手动添加 Home Assistant 连接。",
   "config.foreign_entry": "助手的设置文件中已经有一个并非由本程序创建的 Home Assistant 连接。请确认可以替换它。没有更改任何内容。",
   "config.not_writable": "本程序没有权限更改助手的设置文件。没有更改任何内容。请检查该文件的权限。",
@@ -331,5 +329,10 @@
   "engine.note.folder_again": "之后又创建了一个新的工作文件夹。正在使用的是新的那个。",
   "engine.report_failed": "无法保存报告。请检查您的“下载”文件夹是否可以写入，然后重试。",
   "engine.report_none": "目前还没有已保存的报告可以显示。请先保存一份。",
-  "engine.report_folder_failed": "无法打开该文件夹。报告在这里：{path}"
+  "engine.report_folder_failed": "无法打开该文件夹。报告在这里：{path}",
+  "change.config_file.add_beside.plan": "已有的连接保持原样。将向 {file} 添加第二个连接，名称为 {name}，用于 {location}，地址为 {address}。继续之前，请完全退出 {app}（在 Windows 上是 File 菜单，然后 Quit 或 Exit；在 Mac 上是苹果图标旁边的应用菜单，然后 Quit，或 Command 和 Q；仅仅关闭窗口是不够的），否则它可能会撤销这项更改。",
+  "change.config_file.add_beside_noloc.plan": "已有的连接保持原样。将向 {file} 添加第二个连接，名称为 {name}，地址为 {address}。继续之前，请完全退出 {app}（在 Windows 上是 File 菜单，然后 Quit 或 Exit；在 Mac 上是苹果图标旁边的应用菜单，然后 Quit，或 Command 和 Q；仅仅关闭窗口是不够的），否则它可能会撤销这项更改。",
+  "change.config_file.add_beside.done": "已添加第二个连接，名称为 {name}，用于 {location}。您之前的连接没有改变。",
+  "change.config_file.add_beside_noloc.done": "已添加第二个连接，名称为 {name}。您之前的连接没有改变。",
+  "engine.note.copy_kept_edited": "本程序添加到 {file} 中的部分已被移除。此后文件发生了变化，所以本程序之前做的副本原样保留：{kept_copy}。请对比两者，不再需要副本时再删除它。"
 }

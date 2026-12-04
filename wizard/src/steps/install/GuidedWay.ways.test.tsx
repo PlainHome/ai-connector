@@ -344,6 +344,7 @@ describe('guided ways: the seven ways a novice gets stuck', () => {
     ]
     for (const sys of SYSTEMS) {
       for (const [id, key] of must) {
+        if (sys === 'darwin' && key === 'ui.install.minipc.admin.behind') continue // a Windows sentence (taskbar)
         await openPage('minipc', id, sys)
         expect(visibleText(T(key)), `${sys} ${id}`).toBe(true)
         cleanup()

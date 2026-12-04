@@ -59,7 +59,7 @@ e2e: build
 
 # Release builds: static, trimmed, stripped; the embedded wizard is rebuilt first.
 RELEASE_TARGETS := linux/amd64 windows/amd64 darwin/arm64 darwin/amd64
-VERSION ?= 0.7.0-beta.1
+VERSION ?= 0.7.0-beta.2
 
 # The programs are built from the working tree but source/ comes from the last commit
 # (git archive HEAD): refuse when tracked files differ from it, so that the zip and the

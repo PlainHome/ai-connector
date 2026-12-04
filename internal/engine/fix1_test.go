@@ -357,6 +357,10 @@ func TestUndoNeverTouchesAnotherHost(t *testing.T) {
 	r.toConnect()
 	must(r.apply(fullRequest()))
 	tokensA := r.f.liveTokens()
+	filesA := map[string]string{}
+	for p := range r.orig {
+		filesA[p] = string(r.readFile(p))
+	}
 	fB := newFakeHA()
 	fB.base = "http://192.168.1.99:8123"
 	for i := range fB.ents {
@@ -382,17 +386,18 @@ func TestUndoNeverTouchesAnotherHost(t *testing.T) {
 		t.Fatal("A's tokens changed")
 	}
 	for _, j := range r.e.Journal().Entries {
-		if j.Kind != kindConfigFile && j.Kind != kindSafetyBackup && j.Undone {
+		if j.Kind != kindSafetyBackup && j.Undone {
 			t.Errorf("A's %s entry marked undone from B", j.Kind)
 		}
 		if j.Params["address"] == "" {
 			t.Errorf("%s entry has no address", j.Kind)
 		}
 	}
-	// files are local: undone anyway
-	for p, b := range r.orig {
-		if string(r.readFile(p)) != string(b) {
-			t.Errorf("%s not restored", p)
+	// "Undo everything" acts only on the Home Assistant the program is connected to:
+	// A's assistant files are left exactly as A's run wrote them
+	for p, b := range filesA {
+		if string(r.readFile(p)) != b {
+			t.Errorf("%s changed by an undo as B", p)
 		}
 	}
 	// back on A, undo finishes A's entries
@@ -402,6 +407,11 @@ func TestUndoNeverTouchesAnotherHost(t *testing.T) {
 	must(r.e.Undo(ctx, nil))
 	if r.f.liveTokens() != 0 || len(r.f.mcpIDs) != 0 {
 		t.Fatalf("A not undone: tokens %d entries %v", r.f.liveTokens(), r.f.mcpIDs)
+	}
+	for p, b := range r.orig {
+		if string(r.readFile(p)) != string(b) {
+			t.Errorf("%s not restored by an undo as A", p)
+		}
 	}
 }
 

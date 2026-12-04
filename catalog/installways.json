@@ -47,16 +47,16 @@
     {"id": "live_done", "file": "live_done.webp", "credit": "hai", "width": 680, "height": 530}
   ],
   "links": {
-    "installer_version": "1.0.0-beta.1",
-    "checked": "2026-12-02",
+    "installer_version": "1.0.0-beta.2",
+    "checked": "2026-12-04",
     "installer_download": {
       "windows": "https://plainhome.fyi/go/home-assistant-installer/windows",
       "darwin": "https://plainhome.fyi/go/home-assistant-installer/macos",
       "other": "https://plainhome.fyi/go/home-assistant-installer/other"
     },
     "installer_targets": {
-      "windows": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.1/Home.Assistant.Installer_1.0.0-beta.1_x64-setup.exe",
-      "darwin": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.1/Home.Assistant.Installer_1.0.0-beta.1_universal.dmg",
+      "windows": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.2/Home.Assistant.Installer_1.0.0-beta.2_x64-setup.exe",
+      "darwin": "https://github.com/home-assistant/installer/releases/download/1.0.0-beta.2/Home.Assistant.Installer_1.0.0-beta.2_universal.dmg",
       "other": "https://github.com/home-assistant/installer/releases"
     },
     "installer_releases": "https://github.com/home-assistant/installer/releases",

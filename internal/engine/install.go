@@ -126,6 +126,36 @@ func installPageID(c *catalog.Catalog, way string, page int) (string, int) {
 	return "", 0
 }
 
+// installPageNumber is the number the wizard shows for a page: its place among
+// the pages this system shows (a page with Systems is shown only on those), and
+// how many pages that is. The same rule as shownOn in the wizard.
+func installPageNumber(c *catalog.Catalog, goos, way string, page int) (n, total int) {
+	for _, w := range c.InstallWays() {
+		if w.ID != way {
+			continue
+		}
+		for i, p := range w.Pages {
+			if len(p.Systems) > 0 && !containsString(p.Systems, goos) {
+				continue
+			}
+			total++
+			if i <= page {
+				n = total
+			}
+		}
+	}
+	return n, total
+}
+
+func containsString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
 // installPlaceExists says whether the catalogue has this way and page.
 func installPlaceExists(c *catalog.Catalog, way string, page int) bool {
 	for _, w := range c.InstallWays() {
@@ -149,7 +179,7 @@ func installLinks(c *catalog.Catalog, goos, lang string) api.InstallLinksView {
 	if sb == "" {
 		sb = l.SecureBootGuide["en"]
 	}
-	return api.InstallLinksView{InstallerDownload: dl, InstallerReleases: l.InstallerReleases, SecureBootGuide: sb, HAInstallGuide: l.HAInstallGuide}
+	return api.InstallLinksView{InstallerVersion: l.InstallerVersion, InstallerDownload: dl, InstallerReleases: l.InstallerReleases, SecureBootGuide: sb, HAInstallGuide: l.HAInstallGuide}
 }
 
 // InstallPlace keeps where the person is in the install pages, so a restart
@@ -173,8 +203,23 @@ func (e *Engine) InstallPlace(ctx context.Context, way string, page int) (api.In
 	if !valid {
 		return api.InstallView{}, &Error{Key: keyInstallPlace, Status: http.StatusBadRequest}
 	}
+	// A way starts when the person comes to a way's first page from another place:
+	// the search of that moment is what "was already there" means. A reload (the
+	// same place again) does not take it again, and neither does coming back to a
+	// way after leaving it: the first clean list stands, or a Home Assistant
+	// installed in between would become "already there". Only a list that was not
+	// clean is taken again. Both lists end when a Home Assistant is chosen (Find).
+	var snap []string
+	snapOK, snapTaken := false, false
+	if cur := e.store.Get(); way != "" && page == 0 && cur.InstallWay != way && !cur.InstallSeenOK {
+		snap, snapOK = e.installSnapshot(ctx)
+		snapTaken = true
+	}
 	changed := false
 	if err := e.store.Update(func(d *state.Data) {
+		if snapTaken && !d.InstallSeenOK {
+			d.InstallSeen, d.InstallSeenOK = snap, snapOK // what was seen being set up stays
+		}
 		changed = d.InstallWay != way || d.InstallPage != page
 		d.InstallWay, d.InstallPage = way, page
 	}); err != nil {
@@ -190,6 +235,52 @@ func (e *Engine) InstallPlace(ctx context.Context, way string, page int) (api.In
 		}
 	}
 	return e.installView()
+}
+
+// instanceKeys are the identities of a found Home Assistant: its own id when the
+// announcement carried one, and its address and port. Either one matching means
+// the same instance (a name hit has no id; an instance may answer on another port).
+func instanceKeys(in api.Instance) []string {
+	var ks []string
+	if in.ID != "" {
+		ks = append(ks, in.ID)
+	}
+	if k := hostPort(in.BaseURL); k != "" {
+		ks = append(ks, k)
+	}
+	return ks
+}
+
+// installSnapshotBound limits the one search made when a way starts.
+const installSnapshotBound = 15 * time.Second
+
+// installSnapshot searches once and returns the keys of what it saw. ok is true
+// only for a clean search (no part failed) that found at least one instance:
+// an empty or partial list proves nothing about what was already there.
+func (e *Engine) installSnapshot(ctx context.Context) ([]string, bool) {
+	if e.opts.Discover == nil {
+		return nil, false
+	}
+	sctx, cancel := context.WithTimeout(ctx, installSnapshotBound)
+	defer cancel()
+	res, partial, err := e.discover(sctx)
+	if err != nil || partial || sctx.Err() != nil || len(res.Instances) == 0 {
+		e.opts.Trail.Logf("install: the search at the start of the way was not clean or found nothing; nothing will be marked old")
+		return nil, false
+	}
+	set := map[string]bool{}
+	for _, in := range res.Instances {
+		for _, k := range instanceKeys(in) {
+			set[k] = true
+		}
+	}
+	keys := make([]string, 0, len(set))
+	for k := range set {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	e.opts.Trail.Logf("install: the search at the start of the way saw %d", len(res.Instances))
+	return keys, true
 }
 
 // InstallView reports the Imager as it is now and what the last watch found.
@@ -365,31 +456,89 @@ func (e *Engine) InstallWatch(ctx context.Context) (api.InstallView, error) {
 		}
 	}
 	out := make([]*api.InstallInstance, len(cands))
+	keys := make([][]string, len(cands))
 	var wg sync.WaitGroup
 	for i, in := range cands {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			out[i] = e.classify(ctx, in)
+			keys[i] = instanceKeys(in)
 		}()
 	}
 	wg.Wait()
 	if err := ctx.Err(); err != nil {
 		return api.InstallView{}, err // cancelled midway: answers are incomplete, keep the last result
 	}
+	d := e.store.Get()
+	hasAny := func(list []string, ks []string) bool {
+		for _, k := range ks {
+			for _, v := range list {
+				if v == k {
+					return true
+				}
+			}
+		}
+		return false
+	}
 	found := []api.InstallInstance{}
-	for _, f := range out {
-		if f != nil {
-			found = append(found, *f)
+	var newKeys []string
+	for i, f := range out {
+		if f == nil {
+			continue
+		}
+		ks := keys[i]
+		inSnap := d.InstallSeenOK && hasAny(d.InstallSeen, ks)
+		// only a Home Assistant seen being set up is evidence of "new"; one in a clean
+		// start snapshot is never new, whatever it shows later (a restart passes through every state)
+		if f.State == api.InstallOnboarding && !inSnap && !hasAny(d.InstallNew, ks) {
+			newKeys = append(newKeys, ks...)
+		}
+		switch {
+		case hasAny(d.InstallNew, ks) || hasAny(newKeys, ks):
+			// seen being set up while it was not in the clean list of that moment: new,
+			// also when a list taken later (the first one was not clean) holds it
+			f.Mark = markNew
+		case inSnap:
+			f.Mark = markOld
+		case d.InstallSeenOK && !cands[i].FromName:
+			f.Mark = markNew
+		}
+		found = append(found, *f)
+	}
+	if len(newKeys) > 0 {
+		if err := e.store.Update(func(d *state.Data) { d.InstallNew = append(d.InstallNew, newKeys...) }); err != nil {
+			e.opts.Trail.Logf("install: the state could not be saved: %v", err)
 		}
 	}
-	sort.SliceStable(found, func(i, j int) bool { return found[i].Name < found[j].Name })
+	// new first, then unmarked, then old; by name inside each
+	rank := func(m string) int {
+		switch m {
+		case markNew:
+			return 0
+		case markOld:
+			return 2
+		}
+		return 1
+	}
+	sort.SliceStable(found, func(i, j int) bool {
+		if ri, rj := rank(found[i].Mark), rank(found[j].Mark); ri != rj {
+			return ri < rj
+		}
+		return found[i].Name < found[j].Name
+	})
 	e.mu.Lock()
 	e.installFound = found
 	e.mu.Unlock()
 	e.logSearchRound("install", len(res.Instances), found)
 	return e.installView()
 }
+
+// The marks of a listed Home Assistant after an install.
+const (
+	markNew = "new"
+	markOld = "old"
+)
 
 // sentinelVersion is what a Home Assistant OS that is still preparing
 // announces instead of a version.

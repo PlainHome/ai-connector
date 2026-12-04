@@ -58,6 +58,11 @@ func ourTokens(list []tokenInfo, name string) []string {
 // config file, only to check that it still works. The value is returned to
 // the caller, used for one verify call and dropped. "" if not found.
 func readFileToken(a assistants.Assistant) string {
+	return readFileTokenNamed(a, assistants.ServerName)
+}
+
+// readFileTokenNamed is readFileToken for the entry called name.
+func readFileTokenNamed(a assistants.Assistant, name string) string {
 	raw, err := os.ReadFile(a.ConfigPath)
 	if err != nil {
 		return ""
@@ -65,7 +70,7 @@ func readFileToken(a assistants.Assistant) string {
 	raw = bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})
 	var auth string
 	if a.ID == assistants.Codex {
-		auth = tomlAuth(raw)
+		auth = tomlAuth(raw, name)
 	} else {
 		var doc struct {
 			MCP map[string]struct {
@@ -75,7 +80,7 @@ func readFileToken(a assistants.Assistant) string {
 		if json.Unmarshal(raw, &doc) != nil {
 			return ""
 		}
-		auth = doc.MCP[assistants.ServerName].Headers["Authorization"]
+		auth = doc.MCP[name].Headers["Authorization"]
 	}
 	tok, ok := strings.CutPrefix(auth, "Bearer ")
 	if !ok {
@@ -87,16 +92,17 @@ func readFileToken(a assistants.Assistant) string {
 var tomlAuthRE = regexp.MustCompile(`^\s*http_headers\s*=\s*\{\s*Authorization\s*=\s*"([^"\\]*)"\s*\}\s*$`)
 
 // tomlAuth finds the Authorization header inside our managed block.
-func tomlAuth(raw []byte) string {
+func tomlAuth(raw []byte, name string) string {
+	begin, end := assistants.MarkersFor(name)
 	sc := bufio.NewScanner(bytes.NewReader(raw))
 	sc.Buffer(make([]byte, 64*1024), 4<<20)
 	in := false
 	for sc.Scan() {
 		l := strings.TrimRight(sc.Text(), "\r")
 		switch {
-		case l == assistants.BeginMarker:
+		case l == begin:
 			in = true
-		case l == assistants.EndMarker:
+		case l == end:
 			in = false
 		case in:
 			if m := tomlAuthRE.FindStringSubmatch(l); m != nil {

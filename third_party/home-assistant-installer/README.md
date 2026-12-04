@@ -5,6 +5,7 @@ Seven pictures that this program shows on its mini PC pages are screenshots of
 
 - Project: <https://github.com/home-assistant/installer>
 - Version shown: 1.0.0-beta.1 (its Windows build, and the system it puts on the USB stick)
+- The pinned download is 1.0.0-beta.2; these pictures have not been retaken.
 - Licence: Apache License 2.0. `LICENSE` in this folder is a copy of the project's own
   `LICENSE` file at that version, unchanged. The project has no `NOTICE` file at that version.
 

@@ -79,7 +79,7 @@ export default function Backup() {
   const doneDetail = !status?.stage ? null : has(doneKey) ? t(doneKey) : has(status.stage) ? t(status.stage) : null
 
   return (
-    <StepFrame lead={<p>{t('ui.backup.lead')}</p>} canNext={s === 'done' || skipped} hintKey="ui.backup.hint_next">
+    <StepFrame lead={<p>{t('ui.backup.lead')}</p>} canNext={s === 'done' || skipped} quietNext={!skipped && (s === 'idle' || s === undefined || s === 'failed')} hintKey="ui.backup.hint_next">
       {skipped && <p className="notice notice-info">{t('ui.backup.skipped')}</p>}
       {!skipped && (s === 'idle' || s === undefined) && (
         <>
@@ -145,7 +145,7 @@ export default function Backup() {
             <p className="notice-title">{t('ui.backup.failed')}</p>
             {status?.error && <p>{has(status.error) ? t(status.error) : t('ui.plan.error_unknown')}</p>}
             <p>{t('ui.backup.failed_next')}</p>
-            <button type="button" className="btn small" onClick={() => void start()} disabled={call.busy}>
+            <button type="button" className="btn primary" onClick={() => void start()} disabled={call.busy}>
               {t('ui.common.retry')}
             </button>
           </div>

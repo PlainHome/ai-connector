@@ -341,6 +341,9 @@ type InstallInstance struct {
 	URL     string       `json:"url"`
 	Version string       `json:"version"`
 	State   InstallState `json:"state"`
+	// Mark is "new" (the one just installed), "old" (was on the network when the
+	// install began) or "" (nothing can be said).
+	Mark string `json:"mark"`
 }
 
 // InstallView is the install step: the Imager now, and what the last watch
@@ -361,6 +364,7 @@ type InstallView struct {
 // InstallLinksView holds the pinned web addresses the install pages open in
 // the browser. The program never contacts them.
 type InstallLinksView struct {
+	InstallerVersion  string `json:"installer_version,omitempty"`
 	InstallerDownload string `json:"installer_download"`
 	InstallerReleases string `json:"installer_releases"`
 	SecureBootGuide   string `json:"secure_boot_guide"`
@@ -394,6 +398,8 @@ type Instance struct {
 	Declared string `json:"-"`
 	ID       string `json:"-"`
 	Addr     string `json:"-"`
+	// FromName is set for a hit found through a standard name (homeassistant.local).
+	FromName bool `json:"-"`
 }
 
 type Problem struct {

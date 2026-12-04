@@ -28,6 +28,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/plainhome/ai-connector/internal/api"
+	"github.com/plainhome/ai-connector/internal/assistants"
 	"github.com/plainhome/ai-connector/internal/full"
 	"github.com/plainhome/ai-connector/internal/sshx"
 	"github.com/plainhome/ai-connector/internal/state"
@@ -82,6 +83,12 @@ const (
 
 // keyNames are the key file names in ~/.ssh, in order of preference (ruling 1).
 var keyNames = []string{"ha", "plainhome-ai-connector"}
+
+// keyNamesFor are the key file names for a name suffix (design 5.18): "ha-cabin",
+// "plainhome-ai-connector-cabin".
+func keyNamesFor(suffix string) []string {
+	return []string{keyNames[0] + suffix, keyNames[1] + suffix}
+}
 
 // knownHostsSuffix: the program's known_hosts file is <key name>_known_hosts
 // in ~/.ssh, e.g. ha_known_hosts.
@@ -152,6 +159,9 @@ type fullSetup struct {
 	instrNote                string       // the note for the assistants' own instruction files, "" for none
 	instrShapes              []string     // the note's templates, for recognising the program's own block
 	noShell                  bool         // Windows without Git for Windows (a bash.exe alone may be the WSL launcher)
+	suffix                   string       // this Home Assistant's name suffix ("" = the plain names), the one Connect chose once for the run
+	entryName                string       // the assistants' entry name of this run: "homeassistant" plus the suffix
+	location                 string       // Home Assistant's name for the place, for the texts
 }
 
 // fullRun lives for one apply: the key in memory, the app's login values and
@@ -356,11 +366,66 @@ func activeEntries(d state.Data, kind string) []state.Entry {
 	return out
 }
 
+// profileSuffixOf is the name suffix a profile journal entry was written under:
+// entries from before per-Home-Assistant names have none, which is the plain "".
+func profileSuffixOf(j state.Entry) string { return j.Undo["suffix"] }
+
+// activeProfile is activeFor for the profile file, but only for the block of one
+// name suffix written for base: one file holds the blocks of several Home
+// Assistants, and another one's block is never this one's (design 5.18).
+func activeProfile(d state.Data, path, suffix, base string) (state.Entry, bool) {
+	var found state.Entry
+	ok := false
+	for _, j := range activeEntries(d, kindProfile) {
+		if j.Undo["path"] == path && profileSuffixOf(j) == suffix && j.Undo["base_url"] == base {
+			found, ok = j, true // the newest wins
+		}
+	}
+	return found, ok
+}
+
+// rulesParams are the values the house rules text is filled with.
+func (e *Engine) rulesParams(d state.Data, st *fullSetup, base string) map[string]string {
+	p := map[string]string{"folder": st.workdir, "ha_url": base, "helper": st.psName, "ws": orDefault(st.wsName, full.HelperWSName),
+		"suffix": st.suffix, "entry": st.entryName, "location": st.location, "address": st.host}
+	// every Home Assistant of this computer that has a helper in the profile, this one included
+	type one struct{ suffix, url string }
+	list := []one{{st.suffix, base}}
+	for _, j := range activeEntries(d, kindProfile) {
+		sfx := profileSuffixOf(j)
+		if j.Undo["path"] != st.profilePath || sfx == st.suffix {
+			continue
+		}
+		list = append(list, one{sfx, j.Undo["url"]})
+	}
+	if len(list) > 1 {
+		sort.Slice(list, func(i, k int) bool { return list[i].suffix < list[k].suffix })
+		var parts []string
+		for _, o := range list {
+			parts = append(parts, "`ha_ssh"+full.FuncSuffix(o.suffix)+"` ("+o.url+")")
+		}
+		p["others"] = strings.Join(parts, ", ")
+	}
+	return p
+}
+
 func activeFor(d state.Data, kind, path string) (state.Entry, bool) {
 	var found state.Entry
 	ok := false
 	for _, j := range activeEntries(d, kind) {
 		if j.Undo["path"] == path || j.Undo["private_path"] == path {
+			found, ok = j, true // the newest wins
+		}
+	}
+	return found, ok
+}
+
+// activeForBase is activeFor, but only for entries written for base.
+func activeForBase(d state.Data, kind, path, base string) (state.Entry, bool) {
+	var found state.Entry
+	ok := false
+	for _, j := range activeEntries(d, kind) {
+		if (j.Undo["path"] == path || j.Undo["private_path"] == path) && j.Undo["base_url"] == base {
 			found, ok = j, true // the newest wins
 		}
 	}
@@ -412,7 +477,7 @@ func (e *Engine) chooseSSHPort(ctx context.Context, s homeAssistant) (int, error
 // and early, not "file open in another program" at apply.
 func (st *fullSetup) loginBlockCheck(base, user string, port int) error {
 	v := full.ProfileVars{Host: st.host, URL: base, Token: "placeholder-token", KeyPath: "$HOME/.ssh/" + st.keyName,
-		KnownHostsPath: "$HOME/.ssh/" + st.keyName + knownHostsSuffix, User: "root", Port: sshAppPort}
+		KnownHostsPath: "$HOME/.ssh/" + st.keyName + knownHostsSuffix, User: "root", Port: sshAppPort, Suffix: st.suffix}
 	if _, err := full.ProfileBlock(v); err != nil {
 		return nil // the address itself is the problem: not this check's business
 	}
@@ -426,7 +491,7 @@ func (st *fullSetup) loginBlockCheck(base, user string, port int) error {
 // buildFullPlan decides the Full rows after the Control rows. It changes
 // nothing; every refusal of the Full level happens here.
 func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Data, base string,
-	req api.ConnectRequest, tokens []tokenInfo) ([]plannedChange, *fullSetup, error) {
+	req api.ConnectRequest, tokens []tokenInfo, suffix, location string) ([]plannedChange, *fullSetup, error) {
 	e.mu.Lock()
 	env := e.env
 	e.mu.Unlock()
@@ -439,9 +504,13 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 		sshDir:      filepath.Join(home, sshDirName),
 		host:        u.Hostname(),
 		profilePath: filepath.Join(home, profileName),
-		workdir:     filepath.Join(home, workdirName),
+		workdir:     filepath.Join(home, workdirName+suffix),
 		withClaude:  slices.Contains(req.Assistants, api.AssistantClaudeCode),
+		suffix:      suffix,
+		entryName:   assistants.ServerName + suffix,
+		location:    location,
 	}
+	names := keyNamesFor(suffix)
 	lang := d.Lang
 	if lang == "" {
 		lang = "en"
@@ -470,14 +539,14 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 
 	// every entry these rows can journal must be storable before anything happens
 	probe := []state.Entry{
-		e.newEntry(base, kindSSHKey, filepath.Join(st.sshDir, keyNames[1]), "change.ssh_key.done",
-			map[string]string{"file": filepath.Join(st.sshDir, keyNames[1]), "public_file": filepath.Join(st.sshDir, keyNames[1]) + ".pub"},
-			map[string]string{"private_path": filepath.Join(st.sshDir, keyNames[1]), "public_path": filepath.Join(st.sshDir, keyNames[1]) + ".pub", "comment": keyCommentPx + "0a1b2c3d",
-				"known_hosts_path": filepath.Join(st.sshDir, keyNames[1]+knownHostsSuffix)}),
+		e.newEntry(base, kindSSHKey, filepath.Join(st.sshDir, names[1]), "change.ssh_key.done",
+			map[string]string{"file": filepath.Join(st.sshDir, names[1]), "public_file": filepath.Join(st.sshDir, names[1]) + ".pub"},
+			map[string]string{"private_path": filepath.Join(st.sshDir, names[1]), "public_path": filepath.Join(st.sshDir, names[1]) + ".pub", "comment": keyCommentPx + "0a1b2c3d",
+				"known_hosts_path": filepath.Join(st.sshDir, names[1]+knownHostsSuffix)}),
 		e.newEntry(base, kindProfile, st.profilePath, "change.profile.done",
 			map[string]string{"file": st.profilePath, "backup_file": st.profilePath + ".plainhome-ai-connector-20261122-083000-2.bak"},
 			map[string]string{"path": st.profilePath, "host": st.host, "url": base, "user": "root", "port": "65535",
-				"known_hosts": "$HOME/.ssh/" + keyNames[1] + knownHostsSuffix}),
+				"known_hosts": "$HOME/.ssh/" + names[1] + knownHostsSuffix}),
 		e.newEntry(base, kindWorkdir, st.workdir, "change.workdir.done", map[string]string{"folder": st.workdir}, map[string]string{"path": st.workdir}),
 		e.newEntry(base, kindToken, shellTarget, "change.token.shell.done", map[string]string{"name": e.shellTokenName()}, nil),
 	}
@@ -491,11 +560,11 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 
 	// 1. the key (ruling 1): ours from an earlier run is reused; else the
 	// first free name; files that are not ours are never touched
-	for _, name := range keyNames {
+	for _, name := range names {
 		p := filepath.Join(st.sshDir, name)
-		j, ok := activeFor(d, kindSSHKey, p)
+		j, ok := activeForBase(d, kindSSHKey, p, base)
 		if !ok {
-			continue
+			continue // none, or the key of another Home Assistant: never reused
 		}
 		if k, _, err := e.kit.loadKey(p); err == nil && k.Comment != "" && k.Comment == j.Undo["comment"] {
 			st.keyName, st.keyPath, st.reuseKey, st.keyComment = name, p, true, k.Comment
@@ -503,7 +572,7 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 		}
 	}
 	if !st.reuseKey {
-		for _, name := range keyNames {
+		for _, name := range names {
 			p := filepath.Join(st.sshDir, name)
 			if fileGone(p) && fileGone(p+".pub") {
 				st.keyName, st.keyPath = name, p
@@ -608,11 +677,11 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 	})
 
 	// 4 and 5. the terminal's token and the ~/.profile block (ruling 4)
-	pinfo, err := e.kit.profileInspect(st.profilePath)
+	pinfo, err := e.kit.profileInspect(st.profilePath, st.suffix)
 	if err != nil {
 		return nil, nil, profileErr(err)
 	}
-	pj, pOurs := activeFor(d, kindProfile, st.profilePath)
+	pj, pOurs := activeProfile(d, st.profilePath, st.suffix, base)
 	// a block between the program's own markers that has the program's own
 	// shape is the program's, whoever's notes know it (the state folder may
 	// have been lost); only one that does not validate is left alone
@@ -729,7 +798,7 @@ func (e *Engine) buildFullPlan(ctx context.Context, s homeAssistant, d state.Dat
 		e.prepareHelpers(env, st, wjp)
 	}
 	if e.opts.Rules != nil {
-		st.rules = e.opts.Rules(lang, map[string]string{"folder": st.workdir, "ha_url": base, "helper": st.psName, "ws": orDefault(st.wsName, full.HelperWSName)})
+		st.rules = e.opts.Rules(lang, e.rulesParams(d, st, base))
 	}
 	switch {
 	case wOurs && ws == full.DirInUse && wj.Undo["base_url"] != base:
@@ -1217,7 +1286,7 @@ func (e *Engine) runProfile(ctx context.Context, r *applyRun, done string) (stri
 	}
 	st := f.setup
 	vars := full.ProfileVars{Host: st.host, URL: r.base, Token: tok, KeyPath: "$HOME/.ssh/" + st.keyName,
-		KnownHostsPath: "$HOME/.ssh/" + st.keyName + knownHostsSuffix, User: f.user, Port: f.port}
+		KnownHostsPath: "$HOME/.ssh/" + st.keyName + knownHostsSuffix, User: f.user, Port: f.port, Suffix: st.suffix}
 	tok = ""
 	res, err := e.kit.profileWrite(st.profilePath, vars, e.now())
 	vars.Token = ""
@@ -1239,19 +1308,19 @@ func (e *Engine) runProfile(ctx context.Context, r *applyRun, done string) (stri
 	}
 	en := e.newEntry(r.base, kindProfile, st.profilePath, done, params, map[string]string{
 		"path": st.profilePath, "created": boolStr(created), "block_fp": res.BlockFingerprint, "token_fp": res.TokenFingerprint,
-		"block_format": profileBlockFormat,
-		"host":         vars.Host, "url": vars.URL, "key_path": vars.KeyPath, "known_hosts": vars.KnownHostsPath, "user": vars.User, "port": strconv.Itoa(vars.Port),
+		"block_format": profileBlockFormat, "suffix": st.suffix,
+		"host": vars.Host, "url": vars.URL, "key_path": vars.KeyPath, "known_hosts": vars.KnownHostsPath, "user": vars.User, "port": strconv.Itoa(vars.Port),
 	})
 	jid, err := e.appendEntry(en, func(d *state.Data) {
 		for i := range d.Journal[:len(d.Journal)-1] {
 			x := &d.Journal[i]
-			if x.Kind == kindProfile && !x.Undone && x.Undo["path"] == st.profilePath {
+			if x.Kind == kindProfile && !x.Undone && x.Undo["path"] == st.profilePath && profileSuffixOf(*x) == st.suffix && x.Undo["base_url"] == r.base {
 				markIn(d, x.ID, noteProfileRewritten) // the new entry carries the undo of the file
 			}
 		}
 	})
 	if err != nil {
-		if _, rerr := e.kit.profileRemove(st.profilePath, res.Created, res.BlockFingerprint, e.now()); rerr != nil {
+		if _, rerr := e.kit.profileRemove(st.profilePath, st.suffix, res.Created, res.BlockFingerprint, e.now()); rerr != nil {
 			return "", errComp(keyCompProfile)
 		}
 		e.rollbackToken(ctx, r, shellTarget)
